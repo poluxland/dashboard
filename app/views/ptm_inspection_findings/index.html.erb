@@ -63,28 +63,27 @@
         <% priority_tone = { "Alta" => "danger", "Media" => "warning", "Baja" => "secondary" } %>
         <% status_tone = { "Pendiente" => "warning", "Programar" => "secondary", "En proceso" => "info", "Completado" => "success" } %>
         <div class="table-responsive" tabindex="0" role="region" aria-label="Tabla de hallazgos">
-          <table class="table table-hover align-middle small mb-0" style="min-width: 1000px; overflow-wrap: anywhere;">
+          <table class="table table-hover align-middle small mb-0" style="min-width: 1000px;">
             <thead class="table-light">
               <tr>
-                <% ["Ítem", "Fecha", "Tag / Equipo", "Área / Sistema", "Hallazgo detectado", "Acción correctiva", "Tipo de falla", "Prioridad", "Estado"].each do |column| %>
+                <% ["Ítem", "Acción", "Fecha", "Tag / Equipo", "Área / Sistema", "Hallazgo detectado", "Acción correctiva", "Tipo de falla", "Prioridad", "Estado"].each do |column| %>
                   <th scope="col"><%= column %></th>
                 <% end %>
-                <th scope="col"><span class="visually-hidden">Editar</span></th>
               </tr>
             </thead>
             <tbody>
               <% @findings.each do |finding| %>
                 <tr>
                   <th scope="row"><%= finding.id %></th>
+                  <td><%= link_to "Editar", edit_ptm_inspection_finding_path(finding), class: "btn btn-sm btn-outline-primary", aria: { label: "Editar hallazgo #{finding.id}" } %></td>
                   <td class="text-nowrap"><%= finding.inspection_date.strftime("%d-%m-%Y") %></td>
                   <td class="fw-semibold"><%= finding.equipment_tag %></td>
                   <td><%= finding.area %></td>
-                  <td style="min-width: 175px; white-space: pre-line;"><%= finding.description %></td>
-                  <td style="min-width: 175px; white-space: pre-line;"><%= finding.corrective_action.presence || "—" %></td>
+                  <td style="min-width: 175px; white-space: pre-line; overflow-wrap: anywhere;"><%= finding.description %></td>
+                  <td style="min-width: 175px; white-space: pre-line; overflow-wrap: anywhere;"><%= finding.corrective_action.presence || "—" %></td>
                   <td><%= finding.failure_type %></td>
                   <td><span class="badge text-bg-<%= priority_tone.fetch(finding.priority) %>"><%= finding.priority %></span></td>
                   <td><span class="badge text-bg-<%= status_tone.fetch(finding.status) %>"><%= finding.status %></span></td>
-                  <td><%= link_to "Editar", edit_ptm_inspection_finding_path(finding), class: "btn btn-sm btn-outline-primary", aria: { label: "Editar hallazgo #{finding.id}" } %></td>
                 </tr>
               <% end %>
             </tbody>
