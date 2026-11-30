@@ -1,4 +1,8 @@
 module PmmTrucksHelper
+  def pmm_truck_registrant(truck)
+    truck.created_by_email.to_s.partition("@").first.tr("._-", " ").split.map(&:capitalize).join(" ").presence
+  end
+
   def pmm_time(value)
     value&.strftime("%H:%M")
   end

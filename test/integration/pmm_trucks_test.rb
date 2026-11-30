@@ -103,9 +103,9 @@ class PmmTrucksTest < ActionDispatch::IntegrationTest
     assert_select "table[aria-label='Comentarios de camiones'] tbody tr", text: /ABC123/
   end
 
-  test "registration and edits attribute the signed-in account without exposing emails to visitors" do
-    creator = "creador@msindustrial.cl"
-    editor = "editor@msindustrial.cl"
+  test "truck views and Excel show only the registrant name to signed-in users" do
+    creator = "creador.prueba@msindustrial.cl"
+    editor = "editor.prueba@msindustrial.cl"
     sign_in_with_google(email: creator)
     post pmm_trucks_path, params: { pmm_truck: valid_fields.merge(created_by_email: editor) }
     truck = PmmTruck.find_by!(patente: "XY1234")
@@ -118,20 +118,29 @@ class PmmTrucksTest < ActionDispatch::IntegrationTest
     assert_redirected_to pmm_truck_path(truck)
     assert_equal [ creator, editor ], truck.reload.values_at(:created_by_email, :updated_by_email)
     get pmm_trucks_path
-    assert_select "th", text: "Creado por"
-    assert_select "td", text: creator
-    assert_select "td", text: editor
+    assert_select "th", text: "Registrado por"
+    assert_select "th", text: "Última modificación por", count: 0
+    assert_select "td", text: "Creador Prueba"
+    assert_select "tbody td", text: /@msindustrial\.cl/, count: 0
+    get pmm_truck_path(truck)
+    assert_select "dt", text: "Registrado por"
+    assert_select "dd", text: "Creador Prueba"
+    assert_select "dt", text: "Última modificación por", count: 0
     get pmm_trucks_path(format: :xlsx)
     assert_response :success
     Zip::File.open_buffer(response.body) do |workbook|
-      contents = workbook.glob("xl/**/*.xml").map { |entry| entry.get_input_stream.read }.join
-      assert_includes contents, creator
-      assert_includes contents, editor
+      contents = workbook.glob("xl/**/*.xml").map { |entry| entry.get_input_stream.read }.join.force_encoding(Encoding::UTF_8)
+      assert_includes contents, "Registrado por"
+      assert_includes contents, "Creador Prueba"
+      assert_not_includes contents, "Última modificación por"
+      assert_not_includes contents, creator
+      assert_not_includes contents, editor
     end
 
     delete logout_path
     get pmm_trucks_path
-    assert_select "th", text: "Creado por", count: 0
+    assert_select "th", text: "Registrado por", count: 0
+    assert_not_includes response.body, "Creador Prueba"
     assert_not_includes response.body, creator
     assert_not_includes response.body, editor
     get pmm_trucks_path(format: :xlsx)
@@ -140,6 +149,8 @@ class PmmTrucksTest < ActionDispatch::IntegrationTest
       contents = workbook.glob("xl/**/*.xml").map { |entry| entry.get_input_stream.read }.join
       assert_not_includes contents, creator
       assert_not_includes contents, editor
+      assert_not_includes contents, "Registrado por"
+      assert_not_includes contents, "Creador Prueba"
     end
 
     patch departure_pmm_truck_path(truck), params: { pmm_truck: { salida: "00:10" } }

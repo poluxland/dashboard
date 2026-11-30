@@ -1,12 +1,20 @@
 xlsx_package.workbook.add_worksheet(name: "Camiones") do |sheet|
-  sheet.add_row [ "ID PMM", "ID Dashboard", "Fecha", "Material", "Tipo", "Llegada", "Llamada", "Salida",
-                  "Patente", "Espera (min)", "Motivo", "Causa", "Número", "Otro", *record_author_labels ]
+  headers = [ "ID PMM", "ID Dashboard", "Fecha", "Material", "Tipo", "Llegada", "Llamada", "Salida",
+              "Patente", "Espera (min)", "Motivo", "Causa", "Número", "Otro" ]
+  types = [ :integer, :integer, :string, :string, :string, :string, :string, :string, :string,
+            :integer, :string, :string, :integer, :string ]
+  if signed_in?
+    headers << "Registrado por"
+    types << :string
+  end
+  sheet.add_row headers
   @export_trucks.each do |truck|
-    sheet.add_row [
+    row = [
       truck.pmm_id, truck.id, truck.fecha&.iso8601, truck.pmm_material.nombre, truck.tipo,
       truck.llegada&.strftime("%H:%M:%S"), truck.llamada&.strftime("%H:%M:%S"), truck.salida&.strftime("%H:%M:%S"),
-      truck.patente, truck.wait, truck.motive, truck.cause, truck.number, truck.other, *record_author_values(truck)
-    ], types: [ :integer, :integer, :string, :string, :string, :string, :string, :string, :string,
-               :integer, :string, :string, :integer, :string, *Array.new(record_author_labels.size, :string) ], escape_formulas: true
+      truck.patente, truck.wait, truck.motive, truck.cause, truck.number, truck.other
+    ]
+    row << pmm_truck_registrant(truck) if signed_in?
+    sheet.add_row row, types: types, escape_formulas: true
   end
 end

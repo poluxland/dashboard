@@ -16,7 +16,7 @@
             <th scope="col">Causa</th>
           <% end %>
           <% if show_actions %><th scope="col" class="text-end">Acciones</th><% end %>
-          <%= record_author_headers %>
+          <% if signed_in? %><th scope="col" class="text-nowrap">Registrado por</th><% end %>
         </tr>
       </thead>
       <tbody>
@@ -43,7 +43,7 @@
                 <% end %>
               </td>
             <% end %>
-            <%= record_author_cells(truck) %>
+            <% if signed_in? %><td><%= pmm_truck_registrant(truck) || "—" %></td><% end %>
           </tr>
         <% end %>
       </tbody>
