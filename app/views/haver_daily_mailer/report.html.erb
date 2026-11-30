@@ -1,6 +1,7 @@
-<div style="max-width: 760px; margin: 0 auto; color: #20342d; font: 15px/1.5 Arial, sans-serif">
+<div style="max-width: 760px; margin: 0 auto; padding: 0 8px 12px; color: #20342d; font: 15px/1.5 Arial, sans-serif">
   <div style="padding: 18px 20px; background: #eaf3ee; border-left: 4px solid #245a46">
-    <h1 style="font-size: 22px; margin: 0 0 3px"><%= @title %></h1>
+    <%= render "shared/report_logo" %>
+    <h1 style="font-size: 22px; margin: 10px 0 3px"><%= @title %></h1>
     <p style="margin: 0">Corte <%= @cutoff_label %> · hora de Chile</p>
   </div>
   <% if @test %><p><strong>Correo de prueba.</strong></p><% end %>

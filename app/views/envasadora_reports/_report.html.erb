@@ -8,7 +8,13 @@
       <h2 style="font-size:20px;margin-bottom:10px"><%= table[:title] %></h2>
       <div style="overflow-x:auto">
         <table border="0" cellpadding="8" cellspacing="0" width="100%" style="border-collapse:collapse;border:1px solid #d5dce3;font-size:14px">
-          <thead style="background-color:#edf2f6"><tr><% table[:headers].each do |header| %><th scope="col" style="text-align:left;border:0;border-bottom:1px solid #d5dce3;padding:8px"><%= header %></th><% end %></tr></thead>
+          <thead style="background-color:#edf2f6">
+            <tr>
+              <% table[:headers].each do |header| %>
+                <th scope="col" style="text-align:left;border-bottom:1px solid #d5dce3;padding:8px;<%= "white-space:nowrap;" if EnvasadoraReport::SHIFTS.key?(header) %>"><%= header %></th>
+              <% end %>
+            </tr>
+          </thead>
           <tbody>
             <% table[:rows].each_with_index do |row, index| %>
               <tr style="background-color:<%= index.even? ? '#ffffff' : '#f7f9fb' %>">

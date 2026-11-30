@@ -1,4 +1,4 @@
-class EstadoCanchaMailer < ApplicationMailer
+class EstadoCanchaMailer < ReportMailer
   def self.recipients
     ENV.fetch("ESTADO_CANCHAS_REPORT_RECIPIENTS", "").split(/[\s,;]+/).compact_blank.uniq
   end

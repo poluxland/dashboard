@@ -1,8 +1,6 @@
 <style>
   @media only screen and (max-width: 530px) {
     .operations-email-content { padding: 16px !important; }
-    .operations-email-metrics > tbody > tr { display: flex; flex-wrap: wrap; gap: 8px; }
-    .operations-email-metrics > tbody > tr > td { box-sizing: border-box; width: calc(50% - 4px); }
     .operations-email-date { width: 48px !important; white-space: normal !important; }
     .operations-email-advance { width: 56px !important; }
   }
@@ -10,7 +8,7 @@
 <div style="margin:0;background:#f3f4f6;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;color:#111827;">
   <div style="max-width:760px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;">
     <div class="operations-email-content" style="background:#111827;color:#ffffff;padding:28px;">
-      <div style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#9ca3af;">Informe semanal</div>
+      <%= render "shared/report_logo" %>
       <h1 style="font-size:26px;line-height:1.25;margin:6px 0 8px;">Operaciones PTM · Semana <%= @report.week_number %></h1>
       <div style="font-size:15px;color:#d1d5db;">
         <%= l(@report.start_date, format: :long) %> al <%= l(@report.end_date, format: :long) %>
@@ -21,28 +19,11 @@
       <%
         average = @report.average_state
         metrics = @report.summary_counts.merge("Avance promedio" => average ? number_to_percentage(average, precision: 1, strip_insignificant_zeros: true) : "—")
-        card_colors = {
-          "Actividades" => %w[#eff6ff #1e3a8a],
-          "Programadas" => %w[#f0fdf4 #166534],
-          "Por reprogramar" => %w[#fffbeb #92400e],
-          "Contingencias" => %w[#ecfeff #155e75],
-          "Sin clasificar" => %w[#f1f5f9 #334155],
-          "Avance promedio" => %w[#faf5ff #6b21a8]
-        }
+        rows = metrics.map { |label, value| [label, value.is_a?(Integer) ? number_with_delimiter(value) : value] }
       %>
-      <table class="operations-email-metrics" role="presentation" width="100%" cellpadding="0" cellspacing="8" style="border-collapse:separate;table-layout:fixed;margin:0 0 12px;">
-        <tbody>
-          <tr>
-            <% metrics.each do |label, value| %>
-              <% background, foreground = card_colors.fetch(label) %>
-              <td bgcolor="<%= background %>" style="background:<%= background %>;border-radius:10px;padding:12px;vertical-align:top;">
-                <div style="font-size:12px;color:#475569;overflow-wrap:break-word;"><%= label %></div>
-                <div style="font-size:23px;font-weight:700;color:<%= foreground %>;margin-top:4px;"><%= value.is_a?(Integer) ? number_with_delimiter(value) : value %></div>
-              </td>
-            <% end %>
-          </tr>
-        </tbody>
-      </table>
+      <h2 id="operations-metrics" style="font-size:17px;margin:0 0 8px;">Resumen de la semana</h2>
+      <%= render "shared/report_table", heading_id: "operations-metrics", headers: ["Indicador", "Valor"], rows: rows %>
+      <div style="height:16px;line-height:16px;">&nbsp;</div>
 
       <% if @report.records.empty? %>
         <div style="padding:18px;background:#eff6ff;color:#1e40af;border-radius:10px;">No se registraron actividades durante esta semana.</div>

@@ -1,4 +1,4 @@
-class EnvasadoraReportMailer < ApplicationMailer
+class EnvasadoraReportMailer < ReportMailer
   helper EnvasadoraReportsHelper
 
   def report(report, internal: false)

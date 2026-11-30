@@ -1,0 +1,4 @@
+<% content_for :report_logo, "Impromaq" %>
+<% size = local_assigns.fetch(:size, 48) %>
+<%= image_tag attachments["impromaq-logo.png"].url, alt: "Logo Impromaq", width: size, height: size,
+  style: "display:block;width:#{size}px;height:#{size}px;border:0;color:#ffffff;" %>

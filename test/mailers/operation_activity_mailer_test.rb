@@ -25,7 +25,7 @@ class OperationActivityMailerTest < ActionMailer::TestCase
     email = OperationActivityMailer.weekly_report(recipients: [ "operaciones@example.com" ], week_of: Date.new(2026, 5, 21))
     html = Nokogiri::HTML(email.html_part.body.decoded)
 
-    assert_equal [ "Estado de ejecución", "Tipo de actividad", "Actividades por área", "Actividades de la semana" ], html.css("h2").map(&:text)
+    assert_equal [ "Resumen de la semana", "Estado de ejecución", "Tipo de actividad", "Actividades por área", "Actividades de la semana" ], html.css("h2").map(&:text)
     assert_equal 3, html.css('td[height="12"][width="33.3%"][bgcolor]').size
     assert_equal 2, html.css('td[height="12"][width="100.0%"][bgcolor]').size
 

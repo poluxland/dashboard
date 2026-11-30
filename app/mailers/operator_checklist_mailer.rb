@@ -1,4 +1,4 @@
-class OperatorChecklistMailer < ApplicationMailer
+class OperatorChecklistMailer < ReportMailer
   COMMON_RECIPIENTS = %w[
     jose.jerez@msindustrial.cl
     simon.rojas@msindustrial.cl

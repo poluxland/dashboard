@@ -1,11 +1,12 @@
+<% numeric_columns = local_assigns.fetch(:numeric_columns, (1...headers.size)) %>
 <table aria-labelledby="<%= heading_id %>" width="100%" cellpadding="0" cellspacing="0" border="0"
   style="width:100%;border-collapse:collapse;font-size:13px;line-height:1.4;color:#172b42;">
   <thead>
     <tr>
       <% headers.each_with_index do |header, index| %>
-        <% align = index.zero? ? "left" : "right" %>
+        <% align = numeric_columns.include?(index) ? "right" : "left" %>
         <th scope="col" align="<%= align %>" bgcolor="#244d70"
-          style="padding:8px;border:1px solid #577691;background-color:#244d70;text-align:<%= align %>;color:#ffffff;">
+          style="padding:8px;border:1px solid #577691;background-color:#244d70;text-align:<%= align %>;color:#ffffff;overflow-wrap:normal;">
           <%= header %>
         </th>
       <% end %>
@@ -14,16 +15,18 @@
   <tbody>
     <% if rows.empty? %>
       <tr>
-        <td colspan="<%= headers.size %>" style="padding:8px;border:1px solid #b7c8d8;color:#38536c;">Sin registros en este período.</td>
+          <td colspan="<%= headers.size %>" style="padding:8px;border:1px solid #b7c8d8;color:#38536c;">Sin registros en este período.</td>
       </tr>
     <% end %>
     <% rows.each_with_index do |(label, *values), index| %>
       <% background = index.even? ? "#ffffff" : "#f0f5fa" %>
       <% style = "padding:8px;border:1px solid #b7c8d8;background-color:#{background};" %>
       <tr>
-        <th scope="row" align="left" bgcolor="<%= background %>" style="<%= style %>text-align:left;font-weight:normal;"><%= label %></th>
-        <% values.each do |value| %>
-          <td align="right" bgcolor="<%= background %>" style="<%= style %>text-align:right;white-space:nowrap;"><%= value %></td>
+        <th scope="row" align="left" bgcolor="<%= background %>" style="<%= style %>text-align:left;font-weight:normal;vertical-align:top;"><%= label %></th>
+        <% values.each_with_index do |value, column| %>
+          <% numeric = numeric_columns.include?(column + 1) %>
+          <% align = numeric ? "right" : "left" %>
+          <td align="<%= align %>" bgcolor="<%= background %>" style="<%= style %>text-align:<%= align %>;vertical-align:top;<%= "white-space:nowrap;" if numeric %>"><%= value %></td>
         <% end %>
       </tr>
     <% end %>

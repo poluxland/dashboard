@@ -1,19 +1,7 @@
-<h1>Reporte Soplado TC</h1>
-<table style="border-collapse: collapse; font-family: Arial, sans-serif; font-size: 13px">
-  <thead>
-    <tr>
-      <% Soplado::LABELS.each_value do |label| %>
-        <th scope="col" style="padding: 6px; border: 1px solid #d6e1dc; background: #edf5f0"><%= label %></th>
-      <% end %>
-    </tr>
-  </thead>
-  <tbody>
-    <% @soplados.each do |soplado| %>
-      <tr>
-        <% Soplado::LABELS.each_key do |field| %>
-          <td style="padding: 6px; border: 1px solid #d6e1dc"><%= soplado_value(soplado, field) %></td>
-        <% end %>
-      </tr>
-    <% end %>
-  </tbody>
-</table>
+<h1 style="font-size:22px;">Reporte Soplado TC</h1>
+<% @soplados.each do |soplado| %>
+  <% heading_id = "soplado-#{soplado.id}" %>
+  <h2 id="<%= heading_id %>" style="font-size:17px;margin:20px 0 8px;"><%= soplado_value(soplado, :fecha) %></h2>
+  <% rows = Soplado::LABELS.except(:fecha).map { |field, label| [label, soplado_value(soplado, field)] } %>
+  <%= render "shared/report_table", heading_id: heading_id, headers: ["Indicador", "Registro"], rows: rows, numeric_columns: [] %>
+<% end %>

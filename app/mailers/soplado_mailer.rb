@@ -1,4 +1,4 @@
-class SopladoMailer < ApplicationMailer
+class SopladoMailer < ReportMailer
   helper SopladosHelper
 
   RECIPIENTS = %w[

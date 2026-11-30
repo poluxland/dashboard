@@ -1,5 +1,7 @@
-class OvertimeMailer < ApplicationMailer
+class OvertimeMailer < ReportMailer
   helper OvertimeEntriesHelper
+  skip_before_action :attach_impromaq_logo, only: :login_code
+  layout -> { action_name == "login_code" ? "mailer" : "report_mailer" }
 
   def login_code(email:, code:)
     @code = code

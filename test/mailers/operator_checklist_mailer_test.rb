@@ -35,12 +35,18 @@ class OperatorChecklistMailerTest < ActionMailer::TestCase
       simon.rojas@msindustrial.cl
       supervisor.envasadora@msindustrial.cl
     ], email.to.sort
-    assert_equal [ "Equipo", "Fecha y hora", "H", "Operador", "%", "Graves", "Leves", "Detalle graves",
-                  "Detalle leves", "Comentarios" ], html.css("th").map(&:text)
-    assert_equal [
-      [ "HQ01", "19/11/2026 05:59", "313", "María Soto", "62,5", "1", "1", "Frenos", "Neumáticos", "Comentario & foto" ],
-      [ "HQ02", "18/11/2026 22:00", "100", "Operador de prueba", "0", "1", "0", "Fugas", "—", "Inicio del turno" ]
-    ], html.css("tbody tr").map { |row| row.css("td").map(&:text) }
+    table = html.at_css("table[aria-labelledby='checklist-report']")
+    assert_equal [ "Equipo y operador", "Puntaje", "Hallazgos y comentarios" ], table.css("thead th").map { |cell| cell.text.strip }
+    first, second = table.css("tbody tr")
+    assert_equal [ "HQ01", "HQ02" ], [ first, second ].map { |row| row.at_css("th strong").text }
+    assert_includes first.at_css("th").text, "19/11/2026 05:59Horómetro 313María Soto"
+    assert_includes second.at_css("th").text, "18/11/2026 22:00Horómetro 100Operador de prueba"
+    assert_equal [ "62,5 %", "0 %" ], [ first, second ].map { |row| row.at_css("td").text }
+    assert_equal "Graves (1) · FrenosLeves (1) · NeumáticosComentarios · Comentario & foto", first.css("td").last.text
+    assert_equal "Graves (1) · FugasLeves (0) · —Comentarios · Inicio del turno", second.css("td").last.text
+    logo = email.attachments["impromaq-logo.png"]
+    assert logo.inline?
+    assert_equal logo.url, html.at_css("img[alt='Logo Impromaq']")["src"]
     assert_includes email.text_part.decoded, "H 313 · Operador María Soto · % 62,5\n"
     assert_includes email.text_part.decoded, "Graves (1): Frenos"
   end
@@ -58,8 +64,9 @@ class OperatorChecklistMailerTest < ActionMailer::TestCase
     assert_includes email.to, "hernan.martinezg@msindustrial.cl"
     assert_includes email.to, "julio.alvear@msindustrial.cl"
     assert_equal "Checklist de operador · Puerto Montt · 18/11/2026", email.subject
-    assert_equal [ "Último", "Primero" ], html.css("tbody tr").map { |row| row.css("td").last.text }
-    assert_equal "—", html.css("tbody tr").first.css("td")[4].text
+    rows = html.css("table[aria-labelledby='checklist-report'] tbody tr")
+    assert_equal [ "Comentarios · Último", "Comentarios · Primero" ], rows.map { |row| row.css("td").last.children.last.text }
+    assert_equal "—", rows.first.at_css("td").text
   end
 
   private

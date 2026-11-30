@@ -1,6 +1,46 @@
 @import 'bootstrap/scss/bootstrap';
 @import 'bootstrap-icons/font/bootstrap-icons';
 
+@media screen {
+  .dashboard-content {
+    .table-responsive:has(> .table) {
+      border: 1px solid #dbe5ef;
+      border-radius: .65rem;
+      box-shadow: 0 1px 3px rgb(23 54 84 / 8%);
+
+      > .table {
+        margin-bottom: 0;
+      }
+    }
+
+    .table {
+      --bs-table-border-color: #dbe5ef;
+      --bs-table-striped-bg: #f3f7fb;
+      --bs-table-hover-bg: #e8f1fa;
+
+      > thead > tr > :is(th, td) {
+        font-weight: 600;
+        vertical-align: middle;
+      }
+
+      > thead:not([class*="table-"]) > tr:not([class*="table-"]) > :is(th, td):not([class*="bg-"], [class*="table-"], [style*="background"]) {
+        --bs-table-color: #fff;
+        --bs-table-bg: #244d70;
+        --bs-table-border-color: #456784;
+      }
+
+      > thead.table-light > tr > :is(th, td):not([class*="bg-"], [class*="table-"], [style*="background"]) {
+        --bs-table-color: #173654;
+        --bs-table-bg: #e6eef7;
+      }
+
+      &:not(.table-striped, .table-striped-columns) > tbody > tr:nth-of-type(even):not([class*="table-"], [class*="bg-"], [style*="background"]) > :not([class*="table-"], [class*="bg-"], [style*="background"]) {
+        --bs-table-bg-type: var(--bs-table-striped-bg);
+      }
+    }
+  }
+}
+
 .app-flash-stack {
   position: fixed;
   left: 50%;

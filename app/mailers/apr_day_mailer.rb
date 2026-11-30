@@ -1,4 +1,4 @@
-class AprDayMailer < ApplicationMailer
+class AprDayMailer < ReportMailer
   helper AprActivitiesHelper
 
   def summary(day)

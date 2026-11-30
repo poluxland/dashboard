@@ -1,7 +1,7 @@
 <div style="background:#f1f5f9;padding:24px 12px;font-family:Arial,sans-serif;color:#1e293b;">
 <div style="max-width:720px;margin:auto;background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
 <div style="background:#12372b;color:#fff;padding:28px;">
-  <%= image_tag attachments["impromaq-logo.png"].url, alt: "Logo Impromaq", width: 56, height: 56, style: "display:block;border:0;" %>
+  <%= render "shared/report_logo", size: 56 %>
   <p style="color:#bce4ce;font-size:12px;letter-spacing:1px;">IMPROMAQ · INFORME N° <%= @work.id %></p>
   <h1 style="font-size:24px;">Informe técnico de mantenimiento</h1>
   <% if @work.nombre.present? %><h2 style="font-size:20px;"><%= @work.nombre %></h2><% end %>

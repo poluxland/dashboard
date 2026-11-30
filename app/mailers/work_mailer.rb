@@ -1,4 +1,4 @@
-class WorkMailer < ApplicationMailer
+class WorkMailer < ReportMailer
   TEAM_RECIPIENTS = %w[jose.jerez@msindustrial.cl julio.alvear@msindustrial.cl fernando.gonzalez@msindustrial.cl].freeze
   class PhotosTooLarge < StandardError; end
 
@@ -14,11 +14,6 @@ class WorkMailer < ApplicationMailer
     groups = (inspection_groups + PHOTO_GROUPS.map { |field, label| [ label, work.public_send(field).to_a ] }).reject { |_, photos| photos.empty? }
     photos = groups.flat_map(&:last)
     raise PhotosTooLarge if photos.sum(&:byte_size) > MAX_PHOTO_BYTES
-
-    attachments.inline["impromaq-logo.png"] = {
-      mime_type: "image/png",
-      content: File.binread(Rails.root.join("app/assets/images/impromaq-logo.png"))
-    }
 
     @photo_groups = groups.each_with_index.map do |(label, group_photos), index|
       names = group_photos.map do |photo|

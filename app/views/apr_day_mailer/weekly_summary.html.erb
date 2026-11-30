@@ -1,4 +1,4 @@
-<h1>Resumen semanal de actividades APR</h1>
+<h1 style="font-size:22px;">Resumen semanal de actividades APR</h1>
 <p><%= @report.start_date.strftime("%d-%m-%Y") %> al <%= @report.end_date.strftime("%d-%m-%Y") %></p>
 <p><strong><%= pluralize(@report.activity_count, "actividad", plural: "actividades") %></strong>
   <% if @report.activities.any? %> · Tiempo informado <%= apr_duration(@report.total_minutes) %><% end %>
@@ -9,26 +9,17 @@
   <p>Sin actividades registradas en el período.</p>
 <% end %>
 <% @report.by_plant.each do |plant, activities| %>
-  <h2><%= AprDay::PLANTS.fetch(plant) %> · <%= apr_duration(activities.sum(&:duration_minutes)) %></h2>
-  <table style="border-collapse: collapse; width: 100%" cellpadding="6" border="1">
-    <thead>
-      <tr><th scope="col">Fecha</th><th scope="col">Sector</th><th scope="col">Actividad</th><th scope="col">Tiempo</th><th scope="col">Resultado</th></tr>
-    </thead>
-    <tbody>
-      <% activities.each do |record| %>
-        <tr>
-          <td><%= record.apr_day.date.strftime("%d-%m") %></td>
-          <td><%= record.sector %></td>
-          <td><%= link_to record.title, apr_activity_url(record) %><br><%= record.activity_type %></td>
-          <td><%= apr_duration(record.duration_minutes) %></td>
-          <td>
-            <%= AprActivity::OUTCOMES.fetch(record.outcome) %>
-            <% if record.severity %><br><strong><%= AprActivity::SEVERITIES.fetch(record.severity) %></strong><% end %>
-          </td>
-        </tr>
-      <% end %>
-    </tbody>
-  </table>
+  <% heading_id = "apr-activity-#{plant}" %>
+  <h2 id="<%= heading_id %>" style="font-size:17px;"><%= AprDay::PLANTS.fetch(plant) %> · <%= apr_duration(activities.sum(&:duration_minutes)) %></h2>
+  <% rows = activities.map do |record|
+       location = safe_join([record.apr_day.date.strftime("%d-%m"), record.sector], tag.br)
+       activity = safe_join([link_to(record.title, apr_activity_url(record)), record.activity_type], tag.br)
+       outcome = [AprActivity::OUTCOMES.fetch(record.outcome)]
+       outcome << tag.strong(AprActivity::SEVERITIES.fetch(record.severity)) if record.severity
+       [location, activity, apr_duration(record.duration_minutes), safe_join(outcome, tag.br)]
+     end %>
+  <%= render "shared/report_table", heading_id: heading_id, headers: ["Fecha y sector", "Actividad", "Tiempo", "Resultado"],
+    rows: rows, numeric_columns: [2] %>
 <% end %>
 
 <% if @report.historical_entries.any? %>

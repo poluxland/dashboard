@@ -1,4 +1,4 @@
-class MantencionMailer < ApplicationMailer
+class MantencionMailer < ReportMailer
   DEFAULT_RECIPIENTS = %w[
     jose.jerez@msindustrial.cl
     julio.alvear@msindustrial.cl

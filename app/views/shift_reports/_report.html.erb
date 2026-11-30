@@ -1,18 +1,18 @@
-<div style="margin-bottom:24px;">
-  <%= image_tag local_assigns.fetch(:logo_url, "impromaq-logo.png"), alt: "Logo Impromaq", width: 72, height: 72, style: "display:block;border:0;object-fit:contain;" %>
-  <p style="margin:8px 0;color:#243447;font-weight:bold;">Impromaq Ltda.</p>
-</div>
-<h1>Informe de cierre de turno sin novedades</h1>
+<% if local_assigns.fetch(:show_logo, true) %>
+  <div style="margin-bottom:24px;">
+    <%= image_tag "impromaq-logo.png", alt: "Logo Impromaq", width: 72, height: 72, style: "display:block;border:0;object-fit:contain;" %>
+    <p style="margin:8px 0;color:#243447;font-weight:bold;">Impromaq Ltda.</p>
+  </div>
+<% end %>
+<h1 style="font-size:22px;">Informe de cierre de turno sin novedades</h1>
 <p><strong>Informe N.º:</strong> <%= report.id %><br><strong>Fecha:</strong> <%= report.date.strftime("%d-%m-%Y") %><br><strong>Turno:</strong> <%= report.shift %></p>
 <p>Estimados señores:</p>
 <p><%= report.statement %></p>
-<h2>Nómina del personal (<%= report.participants.size %>)</h2>
-<table class="table" style="width:100%;border-collapse:collapse;text-align:left" cellpadding="8">
-  <thead><tr><th>Nombre</th><th>Área</th><th>Planta</th></tr></thead>
-  <tbody><% report.participants.each do |person| %><tr><td><%= person["name"] %></td><td><%= person["area"].presence || "Sin área" %></td><td><%= person["planta"].presence || "—" %></td></tr><% end %></tbody>
-</table>
+<h2 id="shift-team" style="font-size:17px;">Nómina del personal (<%= report.participants.size %>)</h2>
+<% rows = report.participants.map { |person| [person["name"], person["area"].presence || "Sin área", person["planta"].presence || "—"] } %>
+<%= render "shared/report_table", heading_id: "shift-team", headers: ["Nombre", "Área", "Planta"], rows: rows, numeric_columns: [] %>
 <% if report.observations.present? %>
-  <h2>Observaciones</h2>
+  <h2 style="font-size:17px;">Observaciones</h2>
   <%= simple_format(h(report.observations)) %>
 <% end %>
 <p>Se emite el presente informe para conocimiento y registro del cierre de la jornada.</p>

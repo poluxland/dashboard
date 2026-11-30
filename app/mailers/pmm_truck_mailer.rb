@@ -1,4 +1,4 @@
-class PmmTruckMailer < ApplicationMailer
+class PmmTruckMailer < ReportMailer
   helper PmmTrucksHelper
 
   RECIPIENTS = %w[
@@ -17,10 +17,6 @@ class PmmTruckMailer < ApplicationMailer
     @truck_url = pmm_trucks_url(**url_options)
     subject = "Reporte camiones - #{@local_time.strftime('%d/%m/%Y %H:%M')}"
     subject = "[PRUEBA] #{subject}" if test_recipient
-    attachments.inline["impromaq-logo.png"] = {
-      mime_type: "image/png",
-      content: File.binread(Rails.root.join("app/assets/images/impromaq-logo.png"))
-    }
     mail(to: test_recipient || RECIPIENTS, subject: subject)
   end
 end

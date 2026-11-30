@@ -1,4 +1,4 @@
-class HaverDailyMailer < ApplicationMailer
+class HaverDailyMailer < ReportMailer
   helper EnvasadoraDashboardHelper
 
   TO = "camila.ramirez@meloncementos.cl"

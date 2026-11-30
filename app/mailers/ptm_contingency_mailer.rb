@@ -1,4 +1,4 @@
-class PtmContingencyMailer < ApplicationMailer
+class PtmContingencyMailer < ReportMailer
   helper PtmContingencyReportsHelper
 
   def created(report:, recipients:)

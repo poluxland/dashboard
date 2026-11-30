@@ -347,7 +347,8 @@ class PmmTrucksTest < ActionDispatch::IntegrationTest
     logo = message.attachments["impromaq-logo.png"]
     assert logo.inline?
     assert_equal "image/png", logo.mime_type
-    assert_equal logo.url, html.at_css("img[alt='Impromaq']")["src"]
+    assert_equal logo.url, html.at_css("img[alt='Logo Impromaq']")["src"]
+    assert_equal 1, html.css("img[alt='Logo Impromaq']").size
     assert_equal 4, html.css("table[aria-labelledby='bru-summary'] tbody tr").size
     today = html.at_css("table[aria-labelledby='truck-period-0']")
     assert_includes today.at_css("tbody tr").text, @material.nombre

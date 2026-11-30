@@ -1,29 +1,18 @@
-<h1 style="font-size: 21px; margin: 0 0 8px; color: #183153;"><%= @title %></h1>
+<h1 id="checklist-report" style="font-size: 21px; margin: 0 0 8px; color: #183153;"><%= @title %></h1>
 <p style="margin: 0 0 16px; color: #475569;"><%= @period %> · Hora de Chile</p>
 
 <% if @rows.any? %>
-  <table style="border-collapse: collapse; width: 100%; font-size: 13px;">
-    <thead>
-      <tr style="background: #183153; color: white; text-align: left;">
-        <% ["Equipo", "Fecha y hora", "H", "Operador", "%", "Graves", "Leves", "Detalle graves", "Detalle leves", "Comentarios"].each do |heading| %>
-          <th scope="col" style="padding: 8px; border: 1px solid #cbd5e1;"><%= heading %></th>
-        <% end %>
-      </tr>
-    </thead>
-    <tbody>
-      <% @rows.each do |row| %>
-        <tr>
-          <% score = row.score && number_with_precision(row.score, precision: 1, separator: ",", strip_insignificant_zeros: true) %>
-          <% values = [row.equipment, row.checked_at.strftime("%d/%m/%Y %H:%M"), row.hour_meter, row.operator.presence, score,
-                       row.severe.size, row.minor.size, row.severe.join(", ").presence,
-                       row.minor.join(", ").presence, row.comments.presence] %>
-          <% values.each do |value| %>
-            <td style="padding: 8px; border: 1px solid #cbd5e1; vertical-align: top;"><%= value || "—" %></td>
-          <% end %>
-        </tr>
-      <% end %>
-    </tbody>
-  </table>
+  <% rows = @rows.map do |row|
+       equipment = safe_join([tag.strong(row.equipment), row.checked_at.strftime("%d/%m/%Y %H:%M"),
+                              "Horómetro #{row.hour_meter || '—'}", row.operator.presence || "—"], tag.br)
+       score = row.score ? number_to_percentage(row.score, precision: 1, strip_insignificant_zeros: true) : "—"
+       details = safe_join(["Graves (#{row.severe.size}) · #{row.severe.to_sentence.presence || '—'}",
+                            "Leves (#{row.minor.size}) · #{row.minor.to_sentence.presence || '—'}",
+                            "Comentarios · #{row.comments.presence || '—'}"], tag.br)
+       [equipment, score, details]
+     end %>
+  <%= render "shared/report_table", heading_id: "checklist-report", headers: ["Equipo y operador", "Puntaje", "Hallazgos y comentarios"],
+    rows: rows, numeric_columns: [1] %>
 <% else %>
   <p>No se registraron checklists en este período.</p>
 <% end %>

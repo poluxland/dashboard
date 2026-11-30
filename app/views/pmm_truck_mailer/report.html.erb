@@ -7,8 +7,7 @@
             <table role="presentation" cellpadding="0" cellspacing="0" border="0">
               <tr>
                 <td valign="middle" style="padding-right:12px;">
-                  <%= image_tag attachments["impromaq-logo.png"].url, alt: "Impromaq", width: 48, height: 48,
-                    style: "display:block;width:48px;height:48px;border:0;color:#ffffff;" %>
+                  <%= render "shared/report_logo" %>
                 </td>
                 <td valign="middle">
                   <h1 style="margin:0;font-size:22px;line-height:1.25;color:#ffffff;">Reporte de camiones</h1>
@@ -28,14 +27,14 @@
             <% bru_rows = @periods.map do |label, period|
                  [label, period[:bru_eligible], period[:bru], pmm_compliance(period[:bru_eligible], period[:bru])]
                end %>
-            <%= render "report_table", heading_id: "bru-summary", headers: ["Período", "BRU y bateas", "BRU", "% BRU"], rows: bru_rows %>
+            <%= render "shared/report_table", heading_id: "bru-summary", headers: ["Período", "BRU y bateas", "BRU", "% BRU"], rows: bru_rows %>
 
             <% @periods.each_with_index do |(label, period), index| %>
               <% count, average, within = period[:totals] %>
               <% heading_id = "truck-period-#{index}" %>
               <h2 id="<%= heading_id %>" style="margin:24px 0 10px;font-size:18px;color:#173654;"><%= label %></h2>
               <% material_rows = period[:results].map { |material, quantity, wait| [material, quantity, pmm_metric(wait)] } %>
-              <%= render "report_table", heading_id: heading_id, headers: ["Materia prima", "Camiones", "Espera prom. (min)"],
+              <%= render "shared/report_table", heading_id: heading_id, headers: ["Materia prima", "Camiones", "Espera prom. (min)"],
                 rows: material_rows, total: ["Total del período", count, pmm_metric(average)] %>
               <p style="margin:8px 0 0;font-size:13px;line-height:1.4;color:#38536c;">
                 Cumplimiento hasta 60 min <strong style="color:#173654;"><%= pmm_compliance(count, within) %></strong>

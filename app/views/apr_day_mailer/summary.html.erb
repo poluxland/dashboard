@@ -1,19 +1,15 @@
-<h1>Cierre diario de actividades APR</h1>
+<h1 style="font-size:22px;">Cierre diario de actividades APR</h1>
 <p><%= @plant %> · <%= @day.date.strftime("%d-%m-%Y") %> · <%= @day.closed_by_email %></p>
 <p><strong><%= pluralize(@summary.fetch("count"), "actividad", plural: "actividades") %> · <%= apr_duration(@summary.fetch("minutes")) %></strong></p>
 <p><strong>Hallazgos graves:</strong> <%= @summary.fetch("severe") %></p>
 
-<h2>Resumen por sector</h2>
-<table style="border-collapse: collapse; width: 100%" cellpadding="8" border="1">
-  <thead><tr><th scope="col">Sector</th><th scope="col">Actividades</th><th scope="col">Tiempo</th><th scope="col">Graves</th></tr></thead>
-  <tbody>
-    <% @summary.fetch("sectors").each do |sector| %>
-      <tr><th scope="row"><%= sector.fetch("sector") %></th><td><%= sector.fetch("count") %></td><td><%= apr_duration(sector.fetch("minutes")) %></td><td><%= sector.fetch("severe") %></td></tr>
-    <% end %>
-  </tbody>
-</table>
+<h2 id="apr-sectors" style="font-size:17px;">Resumen por sector</h2>
+<% rows = @summary.fetch("sectors").map do |sector|
+     [sector.fetch("sector"), sector.fetch("count"), apr_duration(sector.fetch("minutes")), sector.fetch("severe")]
+   end %>
+<%= render "shared/report_table", heading_id: "apr-sectors", headers: ["Sector", "Actividades", "Tiempo", "Graves"], rows: rows %>
 
-<h2>Acciones pendientes al cierre</h2>
+<h2 style="font-size:17px;">Acciones pendientes al cierre</h2>
 <% if @summary.fetch("pending").empty? %>
   <p>Sin acciones pendientes.</p>
 <% else %>
