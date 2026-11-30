@@ -308,6 +308,10 @@ class PmmTrucksTest < ActionDispatch::IntegrationTest
     assert_match(/\A\[PRUEBA\] Reporte camiones/, message.subject)
 
     html = Nokogiri::HTML(message.html_part.decoded)
+    logo = message.attachments["impromaq-logo.png"]
+    assert logo.inline?
+    assert_equal "image/png", logo.mime_type
+    assert_equal logo.url, html.at_css("img[alt='Impromaq']")["src"]
     assert_equal 4, html.css("table[aria-labelledby='bru-summary'] tbody tr").size
     today = html.at_css("table[aria-labelledby='truck-period-0']")
     assert_includes today.at_css("tbody tr").text, @material.nombre
