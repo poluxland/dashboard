@@ -11,11 +11,15 @@ class PtmInspectionFindingsControllerTest < ActionDispatch::IntegrationTest
 
     get ptm_inspection_findings_path
     assert_response :success
-    assert_select "a.dropdown-item[href=?]", ptm_inspection_findings_path, text: "Inspección mecánica"
-    assert_select "p", text: "Todavía no hay hallazgos registrados."
+    assert_select "a.dropdown-item[href=?]", ptm_inspection_findings_path, text: "Inspector de mantenimiento"
+    assert_select "a.dropdown-item[href=?]", operation_activities_path, text: "Actividades operaciones"
+    assert_select "a[href=?]", new_ptm_inspection_finding_path, text: "Registrar Inspección"
+    assert_select "p", text: "Todavía no hay inspecciones registradas."
+    assert_select '[aria-labelledby="ptm-summary"] .card-body', text: /Cumplimiento\s+—/
 
     get new_ptm_inspection_finding_path
     assert_response :success
+    assert_select "input[type=radio][name=?][checked]", "ptm_inspection_finding[finding_detected]", count: 0
     assert_select "select[name=?] option[selected]", "ptm_inspection_finding[status]", text: "Pendiente"
 
     assert_difference "PtmInspectionFinding.count", 2 do
@@ -47,6 +51,36 @@ class PtmInspectionFindingsControllerTest < ActionDispatch::IntegrationTest
     assert_select '[aria-labelledby="ptm-summary"] .card-body', text: /Cumplimiento\s+50,0\s+%/
     assert_select "tbody td", text: "Bomba normalizada."
     assert_equal "usuario@msindustrial.cl", finding.reload.updated_by_email
+  end
+
+  test "records inspections without findings and counts only findings toward completion" do
+    sign_in_with_google
+    PtmInspectionFinding.create!(finding_attributes.merge(status: "Completado"))
+
+    assert_difference "PtmInspectionFinding.count" do
+      post ptm_inspection_findings_path, params: {
+        ptm_inspection_finding: { inspection_date: "2026-11-25", equipment_tag: "PTM 01", area: "Molino",
+          finding_detected: "false", priority: "Alta", status: "Pendiente" }
+      }
+    end
+    assert_redirected_to ptm_inspection_findings_path
+    inspection = PtmInspectionFinding.find_by!(equipment_tag: "PTM 01")
+    assert_equal false, inspection.finding_detected
+    assert_nil inspection.priority
+    assert_nil inspection.status
+
+    get ptm_inspection_findings_path, params: { result: "no_finding" }
+    assert_response :success
+    assert_select "tbody tr", count: 1
+    assert_select "tbody td", text: "Sin hallazgos"
+    assert_select '[aria-labelledby="ptm-summary"] .card-body', text: /Total inspecciones\s+2/
+    assert_select '[aria-labelledby="ptm-summary"] .card-body', text: /Sin hallazgos\s+1/
+    assert_select '[aria-labelledby="ptm-summary"] .card-body', text: /Cumplimiento\s+100,0\s+%/
+  end
+
+  test "the previous summary link leads to the inspector module" do
+    get "/inspeccion-mecanica-ptm"
+    assert_redirected_to ptm_inspection_findings_path
   end
 
   test "rejects incomplete findings and unknown statuses" do

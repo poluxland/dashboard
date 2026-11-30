@@ -69,8 +69,8 @@
           </button>
           <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="ptmDropdown">
             <li><%= link_to "Envasadora", ptm_reports_path, class: "dropdown-item", data: { turbo: false } %></li>
-            <li><%= link_to "Informe semanal de operaciones", operation_activities_path, class: "dropdown-item" %></li>
-            <li><%= link_to "Inspección mecánica", ptm_inspection_findings_path, class: "dropdown-item" %></li>
+            <li><%= link_to "Actividades operaciones", operation_activities_path, class: "dropdown-item" %></li>
+            <li><%= link_to "Inspector de mantenimiento", ptm_inspection_findings_path, class: "dropdown-item" %></li>
             <% if OvertimeAccess.staff?(current_user[:email]) %>
               <li><%= link_to "Horas extra", overtime_entries_path, class: "dropdown-item" %></li>
             <% end %>

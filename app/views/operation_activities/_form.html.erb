@@ -40,7 +40,7 @@
 
       <div class="d-flex flex-wrap gap-2 mt-4">
         <%= form.submit "Guardar actividad", class: "btn btn-primary" %>
-        <%= link_to "Volver al informe", operation_activities_path(semana: @activity.persisted? ? @activity.fecha_in_database : nil), class: "btn btn-outline-secondary" %>
+        <%= link_to "Volver a actividades", operation_activities_path(semana: @activity.persisted? ? @activity.fecha_in_database : nil), class: "btn btn-outline-secondary" %>
       </div>
     </div>
   <% end %>

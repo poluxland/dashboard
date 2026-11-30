@@ -5,6 +5,7 @@ es:
         inspection_date: Fecha de inspección
         equipment_tag: Tag / Equipo
         area: Área / Sistema
+        finding_detected: Resultado de la inspección
         description: Hallazgo detectado
         corrective_action: Acción correctiva
         failure_type: Tipo de falla

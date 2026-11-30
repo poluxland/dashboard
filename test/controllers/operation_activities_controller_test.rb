@@ -40,7 +40,7 @@ class OperationActivitiesControllerTest < ActionDispatch::IntegrationTest
 
     get operation_activities_path, params: { semana: "2027-01-01" }
     assert_response :success
-    assert_select "h1", text: "Informe semanal de operaciones · Semana 53"
+    assert_select "h1", text: "Actividades operaciones · Semana 53"
     assert_select ".card-body .fw-bold", text: "50 %"
     assert_select "tbody tr", 2
     assert_select "tbody", text: /Limpieza de cinta/
