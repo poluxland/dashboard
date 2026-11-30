@@ -13,7 +13,8 @@ class PmmTrucksController < ApplicationController
     respond_to do |format|
       format.html do
         @on_site = PmmTruck.on_site(today).includes(:pmm_material).order(:llegada, :id)
-        @trucks = PmmTruck.includes(:pmm_material).order(created_at: :desc, id: :desc).limit(15)
+        @dispatched = PmmTruck.dispatched.where.not(id: @on_site.map(&:id))
+          .includes(:pmm_material).by_recent_departure.limit(15)
       end
       format.xlsx { export(PmmTruck.order(created_at: :desc, id: :desc).limit(EXPORT_LIMIT)) }
     end

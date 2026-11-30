@@ -1,18 +1,19 @@
-<% content_for :title, "Camiones en planta · La Calera" %>
+<% content_for :title, "Camiones · La Calera" %>
 <div class="container-xl py-4">
   <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-    <h1 class="h3 mb-0">Camiones en planta · La Calera</h1>
-    <%= link_to "Registrar camión", new_pmm_truck_path, class: "btn btn-primary" %>
+    <h1 class="h3 mb-0">Camiones · La Calera</h1>
+    <div class="d-flex flex-wrap gap-2">
+      <%= link_to "Registrar camión", new_pmm_truck_path, class: "btn btn-primary" %>
+      <%= link_to "Descargar Excel general", pmm_trucks_path(format: :xlsx), class: "btn btn-outline-success", data: { turbo: false } %>
+    </div>
   </div>
   <%= render "navigation" %>
-  <section class="mb-4" aria-label="Camiones sin salida">
-    <%= render "table", trucks: @on_site, details: false %>
+  <section class="mb-4" aria-labelledby="on-site-trucks">
+    <h2 id="on-site-trucks" class="h5 mb-2">Camiones en planta</h2>
+    <%= render "table", trucks: @on_site, details: false, empty_message: "No hay camiones en planta." %>
   </section>
-  <section>
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-      <h2 class="h5 mb-0">Últimos registros</h2>
-      <%= link_to "Descargar Excel", pmm_trucks_path(format: :xlsx), class: "btn btn-sm btn-outline-success", data: { turbo: false } %>
-    </div>
-    <%= render "table", trucks: @trucks, details: true, native_export: true %>
+  <section aria-labelledby="dispatched-trucks">
+    <h2 id="dispatched-trucks" class="h5 mb-2">Últimos camiones despachados</h2>
+    <%= render "table", trucks: @dispatched, details: true, native_export: true, empty_message: "No hay camiones despachados." %>
   </section>
 </div>

@@ -16,6 +16,10 @@ class PmmTruck < ApplicationRecord
 
   scope :measured, -> { where(finished: true).or(where(finished: nil, wait: 1..)) }
   scope :on_site, ->(today) { where(finished: false).or(where(finished: nil, wait: ..1, fecha: today)) }
+  scope :dispatched, -> { where(finished: true).or(where(finished: nil, wait: 2..).where.not(salida: nil)) }
+  scope :by_recent_departure, -> {
+    order(Arel.sql("fecha + salida + CASE WHEN salida < llegada THEN INTERVAL '1 day' ELSE INTERVAL '0 days' END DESC NULLS LAST"), id: :desc)
+  }
 
   def pending?
     finished.nil? ? salida.nil? || wait.to_i <= 1 : !finished

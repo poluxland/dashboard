@@ -16,7 +16,7 @@ class PmmTrucksTest < ActionDispatch::IntegrationTest
 
     get pmm_trucks_path
     assert_response :success
-    assert_select "section[aria-label='Camiones sin salida']", text: /ABC123/
+    assert_select "section[aria-labelledby='on-site-trucks']", text: /ABC123/
     get month_pmm_trucks_path
     assert_response :success
 
@@ -41,7 +41,7 @@ class PmmTrucksTest < ActionDispatch::IntegrationTest
     assert_redirected_to pmm_trucks_path
     assert_nil truck.created_by_email
     follow_redirect!
-    assert_select "section[aria-label='Camiones sin salida'] a[href=?]", departure_pmm_truck_path(truck), text: "Registrar salida"
+    assert_select "section[aria-labelledby='on-site-trucks'] a[href=?]", departure_pmm_truck_path(truck), text: "Registrar salida"
 
     get departure_pmm_truck_path(truck)
     assert_response :success
@@ -56,10 +56,35 @@ class PmmTrucksTest < ActionDispatch::IntegrationTest
     assert_equal 20, truck.reload.wait
     assert_equal "XY1234", truck.patente
     refute truck.pending?
+    follow_redirect!
+    assert_select "section[aria-labelledby='on-site-trucks'] tr#pmm_truck_#{truck.id}", count: 0
+    assert_select "section[aria-labelledby='dispatched-trucks'] tr#pmm_truck_#{truck.id}", count: 1
 
     patch departure_pmm_truck_path(truck), params: { pmm_truck: { salida: "01:30" } }
     assert_redirected_to pmm_trucks_path
     assert_equal "00:10", truck.reload.salida.strftime("%H:%M")
+  end
+
+  test "the public truck list separates on-site and dispatched records and orders by departure" do
+    @legacy.update!(wait: 1)
+    overnight = PmmTruck.create!(fecha: @today.yesterday, pmm_material: @material, patente: "NOCHE1",
+      tipo: "Plano", llegada: "23:50", salida: "00:20", wait: 30, finished: true)
+    quick = PmmTruck.create!(fecha: @today, pmm_material: @material, patente: "RAPIDO",
+      tipo: "Plano", llegada: "00:09", salida: "00:10", wait: 1, finished: true)
+    imported = PmmTruck.create!(fecha: @today.yesterday, pmm_material: @material, patente: "ANT001",
+      tipo: "Plano", llegada: "19:00", salida: "21:00", wait: 120)
+    PmmTruck.create!(fecha: @today.yesterday, pmm_material: @material, patente: "PEND01",
+      tipo: "Plano", llegada: "08:00", wait: 120)
+
+    get pmm_trucks_path
+    assert_response :success
+    assert_select "#on-site-trucks", text: "Camiones en planta"
+    assert_select "#dispatched-trucks", text: "Últimos camiones despachados"
+    assert_select "section[aria-labelledby='on-site-trucks'] tbody tr", count: 1, text: /ABC123/
+    assert_select "section[aria-labelledby='dispatched-trucks'] tbody tr", count: 3 do |rows|
+      assert_equal [ overnight, quick, imported ].map { |truck| "pmm_truck_#{truck.id}" }, rows.map { |row| row["id"] }
+    end
+    assert_select "section[aria-labelledby='dispatched-trucks'] th", text: "Acciones", count: 0
   end
 
   test "outdated page links fall back to the last page of truck results" do

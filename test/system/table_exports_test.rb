@@ -9,7 +9,7 @@ class TableExportsSystemTest < ApplicationSystemTestCase
     visit pmm_trucks_path
 
     assert_selector "button[data-download-table]", count: 1
-    assert_link "Descargar Excel", href: pmm_trucks_path(format: :xlsx), count: 1
+    assert_link "Descargar Excel general", href: pmm_trucks_path(format: :xlsx), count: 1
     page.execute_script <<~JS
       const endpoint = document.querySelector("meta[name='table-export-url']").content
       const fetchTable = window.fetch
@@ -24,7 +24,7 @@ class TableExportsSystemTest < ApplicationSystemTestCase
       })
     JS
 
-    within("section[aria-label='Camiones sin salida']") do
+    within("section[aria-labelledby='on-site-trucks']") do
       find("button[data-download-table]", text: "Descargar Excel").click
     end
 
