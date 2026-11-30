@@ -59,6 +59,7 @@ Rails.application.routes.draw do
   get "informes/haver", to: "haver_dashboard#index", as: :haver_dashboard
   resources :clinker_transfers, path: "traslado-clinker-ptm", only: [ :index, :new, :create, :edit, :update ]
   resources :ptm_reports, path: "envasadora-ptm", only: [ :index, :new, :create, :edit, :update ]
+  resources :ptm_inspection_findings, path: "inspeccion-mecanica-ptm", only: %i[index new create edit update]
   resources :tpt_imports, path: "ventohaver-tpt", only: [ :index, :create, :show ]
   get "/login", to: "sessions#new", as: :login
   get "/auth/google_oauth2/callback", to: "sessions#create"

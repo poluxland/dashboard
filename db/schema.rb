@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_27_204500) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -730,6 +730,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_204500) do
     t.string "updated_by_email"
     t.index ["pmm_id"], name: "index_pmm_yards_on_pmm_id", unique: true
     t.index ["pmm_material_id"], name: "index_pmm_yards_on_pmm_material_id"
+  end
+
+  create_table "ptm_inspection_findings", force: :cascade do |t|
+    t.date "inspection_date", null: false
+    t.string "equipment_tag", null: false
+    t.string "area", null: false
+    t.text "description", null: false
+    t.text "corrective_action"
+    t.string "failure_type", null: false
+    t.string "priority", null: false
+    t.string "status", default: "Pendiente", null: false
+    t.string "created_by_email"
+    t.string "updated_by_email"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["inspection_date", "id"], name: "index_ptm_inspection_findings_on_inspection_date_and_id"
   end
 
   create_table "shift_reports", force: :cascade do |t|

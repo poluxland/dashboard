@@ -1,0 +1,12 @@
+es:
+  activerecord:
+    attributes:
+      ptm_inspection_finding:
+        inspection_date: Fecha de inspección
+        equipment_tag: Tag / Equipo
+        area: Área / Sistema
+        description: Hallazgo detectado
+        corrective_action: Acción correctiva
+        failure_type: Tipo de falla
+        priority: Prioridad
+        status: Estado
