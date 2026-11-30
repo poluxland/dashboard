@@ -1,0 +1,47 @@
+<% content_for :title, "Reporte de contingencia · PTM" %>
+
+<div class="mx-auto mb-4" style="max-width: 1250px;">
+  <header class="bg-dark text-white rounded-4 p-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <h1 class="h4 mb-1">Reporte de contingencia</h1>
+      <p class="text-white-50 mb-0">Mantenimiento · Puerto Montt</p>
+    </div>
+    <%= link_to "Registrar contingencia", new_ptm_contingency_report_path, class: "btn btn-light" %>
+  </header>
+
+  <% if @reports.empty? %>
+    <p class="text-body-secondary">Todavía no hay contingencias registradas.</p>
+  <% else %>
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-body">
+        <div class="table-responsive" tabindex="0" role="region" aria-label="Contingencias registradas">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <% ["Folio", "Fecha", "Equipo", "Área", "Motivo", "Solución", "Equipo en servicio"].each do |column| %>
+                  <th scope="col"><%= column %></th>
+                <% end %>
+              </tr>
+            </thead>
+            <tbody>
+              <% @reports.each do |report| %>
+                <tr>
+                  <th scope="row" class="text-nowrap"><%= link_to report.folio, report %></th>
+                  <td class="text-nowrap"><%= l(report.occurred_on) %></td>
+                  <td><%= report.equipment %></td>
+                  <td><%= report.area %></td>
+                  <td><%= truncate(report.symptoms, length: 100) %></td>
+                  <td><%= report.resolution %></td>
+                  <td><%= report.returned_to_service? ? "Sí" : "No" %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+        <% if @pagy.pages > 1 %>
+          <nav class="mt-3" aria-label="Páginas de contingencias"><%== pagy_bootstrap_nav(@pagy) %></nav>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+</div>

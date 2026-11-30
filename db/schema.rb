@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -730,6 +730,50 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_160000) do
     t.string "updated_by_email"
     t.index ["pmm_id"], name: "index_pmm_yards_on_pmm_id", unique: true
     t.index ["pmm_material_id"], name: "index_pmm_yards_on_pmm_material_id"
+  end
+
+  create_table "ptm_contingency_reports", force: :cascade do |t|
+    t.date "occurred_on", null: false
+    t.time "call_time"
+    t.time "arrival_time"
+    t.time "departure_time"
+    t.string "equipment", null: false
+    t.string "area", null: false
+    t.string "requester"
+    t.string "work_order"
+    t.string "team"
+    t.boolean "supervisor_contacted", null: false
+    t.boolean "risk_assessment_done", null: false
+    t.string "lockout", null: false
+    t.string "special_permits"
+    t.text "symptoms", null: false
+    t.text "probable_cause"
+    t.text "corrective_action"
+    t.string "failure_type", null: false
+    t.boolean "equipment_stopped", null: false
+    t.integer "downtime_minutes"
+    t.string "resolution", null: false
+    t.boolean "returned_to_service", null: false
+    t.text "final_condition"
+    t.text "materials"
+    t.text "follow_up"
+    t.string "follow_up_priority"
+    t.string "received_by"
+    t.string "created_by_email"
+    t.string "updated_by_email"
+    t.datetime "notice_sent_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["id"], name: "index_ptm_contingencies_pending_notice", where: "(notice_sent_at IS NULL)"
+    t.index ["occurred_on", "id"], name: "index_ptm_contingency_reports_on_occurred_on_and_id"
+  end
+
+  create_table "ptm_contingency_weekly_deliveries", force: :cascade do |t|
+    t.date "week_start", null: false
+    t.datetime "sent_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["week_start"], name: "index_ptm_contingency_weekly_deliveries_on_week_start", unique: true
   end
 
   create_table "ptm_inspection_findings", force: :cascade do |t|

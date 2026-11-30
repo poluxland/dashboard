@@ -1,0 +1,17 @@
+<h1 style="font-size: 22px; color: #193850;">Contingencia <%= @report.folio %> · PTM</h1>
+<p><strong><%= @report.equipment %></strong> · <%= @report.area %></p>
+
+<% PtmContingencyReportsHelper::FORM_SECTIONS.each do |heading, fields| %>
+  <h2 style="font-size: 16px; color: #193850; margin: 20px 0 8px;"><%= heading %></h2>
+  <table style="border-collapse: collapse; width: 100%; max-width: 680px;">
+    <% fields.each do |field, (label, type, _required)| %>
+      <% value = contingency_field_value(@report, field, type) %>
+      <% next if value.blank? %>
+      <tr>
+        <th scope="row" style="padding: 5px 10px 5px 0; border-bottom: 1px solid #e2e8ee; text-align: left; vertical-align: top;"><%= label %></th>
+        <td style="padding: 5px 0; border-bottom: 1px solid #e2e8ee; vertical-align: top;"><%= simple_format(h(value), { style: "margin: 0;" }, sanitize: false) %></td>
+      </tr>
+    <% end %>
+  </table>
+<% end %>
+<p><%= link_to "Ver reporte y evidencia en el Dashboard", ptm_contingency_report_url(@report) %></p>

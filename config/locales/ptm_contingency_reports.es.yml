@@ -1,0 +1,18 @@
+es:
+  activerecord:
+    attributes:
+      ptm_contingency_report:
+        occurred_on: Fecha de la contingencia
+        equipment: Tag / Equipo
+        area: Área
+        supervisor_contacted: Contacto con supervisor
+        risk_assessment_done: AST / ART realizada
+        lockout: Bloqueo y etiquetado
+        symptoms: Motivo del llamado
+        equipment_stopped: Equipo o área detenida
+        downtime_minutes: Minutos de detención
+        failure_type: Clasificación de la falla
+        resolution: Tipo de solución
+        returned_to_service: Equipo entregado en servicio
+        follow_up_priority: Prioridad del trabajo pendiente
+        photos: Fotos

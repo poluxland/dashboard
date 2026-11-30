@@ -51,6 +51,14 @@ heroku config:set GOOGLE_CLIENT_ID="..." GOOGLE_CLIENT_SECRET="..." GOOGLE_WORKS
 
 No publiques ni guardes `GOOGLE_CLIENT_SECRET` en el repositorio.
 
+## Reporte de contingencia PTM
+
+El proceso `task_notifications` envía un aviso por cada contingencia nueva y el
+resumen de la semana anterior los lunes desde las 08:00 en America/Santiago.
+Configura `PTM_CONTINGENCY_REPORT_RECIPIENTS` con los destinatarios de ambos
+correos, separados por comas. En la puesta en marcha, la fecha del primer
+lunes se puede fijar con `PTM_CONTINGENCY_WEEKLY_START_ON` en formato AAAA-MM-DD.
+
 ## Registro de actividades APR
 
 El cierre diario envía el resumen al APR que lo cierra. Para agregar destinatarios

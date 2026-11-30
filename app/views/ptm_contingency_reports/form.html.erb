@@ -1,0 +1,66 @@
+<% title = @report.persisted? ? "Editar contingencia #{@report.folio}" : "Registrar contingencia" %>
+<% content_for :title, "#{title} · PTM" %>
+
+<div class="mx-auto mb-4" style="max-width: 850px;">
+  <%= link_to "Volver a contingencias", ptm_contingency_reports_path, class: "d-inline-block mb-3" %>
+  <h1 class="h4 mb-3"><%= title %></h1>
+
+  <%= form_with model: @report do |form| %>
+    <% if @report.errors.any? %>
+      <div class="alert alert-danger" role="alert">
+        <p class="fw-semibold mb-1">Revisa los datos de la contingencia.</p>
+        <ul class="mb-0">
+          <% @report.errors.full_messages.each do |message| %><li><%= message %></li><% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <% PtmContingencyReportsHelper::FORM_SECTIONS.each do |heading, fields| %>
+      <fieldset class="card border-0 shadow-sm rounded-4 p-3 p-md-4 mb-3">
+        <legend class="float-none w-auto fs-5 fw-semibold mb-2"><%= heading %></legend>
+        <div class="row g-3">
+          <% fields.each do |field, (label, type, required)| %>
+            <div class="<%= type == :textarea ? "col-12" : "col-md-6" %>">
+              <%= form.label field, label, class: "form-label" %>
+              <% options = { required: required, class: "form-control" } %>
+              <% case type
+              when :date %>
+                <%= form.date_field field, **options %>
+              <% when :time %>
+                <%= form.time_field field, **options %>
+              <% when :minutes %>
+                <%= form.number_field field, **options, min: 1, step: 1 %>
+              <% when :textarea %>
+                <%= form.text_area field, **options, rows: 2 %>
+              <% when :text %>
+                <%= form.text_field field, **options %>
+              <% else %>
+                <% choices = type == :boolean ? [["Sí", true], ["No", false]] : type %>
+                <%= form.select field, choices, { include_blank: "Selecciona" }, required: required, class: "form-select" %>
+              <% end %>
+            </div>
+          <% end %>
+          <% if heading == "Cierre y seguimiento" %>
+            <div class="col-12">
+              <%= form.label :photos, "Fotos", class: "form-label" %>
+              <%= form.file_field :photos, multiple: true, accept: PtmContingencyReport::PHOTO_TYPES.join(","),
+                class: "form-control", aria: { describedby: "contingency-photos-help" } %>
+              <div class="form-text" id="contingency-photos-help">
+                Hasta 6 fotos por reporte, de hasta 10 MB cada una.
+                <% if @report.persisted? && @report.photos.attached? %>
+                  Las fotos nuevas se agregan a las del reporte.
+                <% end %>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      </fieldset>
+    <% end %>
+
+    <div class="d-flex flex-wrap gap-2">
+      <%= form.submit "Guardar contingencia", class: "btn btn-primary" %>
+      <%= link_to "Cancelar", @report.persisted? ? ptm_contingency_report_path(@report) : ptm_contingency_reports_path,
+        class: "btn btn-outline-secondary" %>
+    </div>
+  <% end %>
+</div>

@@ -61,6 +61,7 @@ Rails.application.routes.draw do
   resources :ptm_reports, path: "envasadora-ptm", only: [ :index, :new, :create, :edit, :update ]
   resources :ptm_inspection_findings, path: "inspector-mantenimiento-ptm", only: %i[index new create edit update]
   get "inspeccion-mecanica-ptm", to: redirect("/inspector-mantenimiento-ptm")
+  resources :ptm_contingency_reports, path: "contingencias-ptm", only: %i[index show new create edit update]
   resources :tpt_imports, path: "ventohaver-tpt", only: [ :index, :create, :show ]
   get "/login", to: "sessions#new", as: :login
   get "/auth/google_oauth2/callback", to: "sessions#create"

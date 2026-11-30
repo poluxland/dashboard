@@ -42,6 +42,16 @@ namespace :tasks do
       rescue StandardError => error
         Rails.logger.error("PMM truck report scheduler failed: #{error.class}")
       end
+      begin
+        PtmContingencyNotifications.dispatch_pending
+      rescue StandardError => error
+        Rails.logger.error("PTM contingency notification worker failed: #{error.class}")
+      end
+      begin
+        PtmContingencyWeeklyDelivery.dispatch_due
+      rescue StandardError => error
+        Rails.logger.error("PTM contingency weekly report failed: #{error.class}")
+      end
       sleep 60
     end
   end

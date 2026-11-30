@@ -1,0 +1,13 @@
+Contingencia <%= @report.folio %> · PTM
+<% PtmContingencyReportsHelper::FORM_SECTIONS.each do |heading, fields| %>
+
+<%= heading %>
+<% fields.each do |field, (label, type, _required)| %>
+<% value = contingency_field_value(@report, field, type) %>
+<% next if value.blank? %>
+<%= label %> — <%= value %>
+<% end %>
+<% end %>
+
+Ver reporte y evidencia en el Dashboard
+<%= ptm_contingency_report_url(@report) %>

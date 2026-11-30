@@ -1,0 +1,18 @@
+Resumen semanal de contingencias PTM
+<%= l(@week_start, format: :long) %> al <%= l(@week_end, format: :long) %>
+
+<% if @reports.empty? %>
+No hubo contingencias registradas para esas fechas.
+<% else %>
+Total de contingencias <%= @reports.size %>
+<% @reports.each do |report| %>
+
+<%= report.folio %> · <%= l(report.occurred_on) %> · <%= report.equipment %> · <%= report.area %>
+<%= truncate(report.symptoms, length: 240) %>
+Solución <%= report.resolution %> · Equipo en servicio <%= report.returned_to_service? ? "Sí" : "No" %><%= " · Detención #{report.downtime_minutes} min" if report.downtime_minutes %>
+<% if report.follow_up.present? %>
+Pendiente<%= " (#{report.follow_up_priority})" if report.follow_up_priority.present? %> — <%= truncate(report.follow_up, length: 240) %>
+<% end %>
+<%= ptm_contingency_report_url(report) %>
+<% end %>
+<% end %>

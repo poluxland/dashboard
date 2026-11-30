@@ -1,0 +1,46 @@
+<% content_for :title, "Contingencia #{@report.folio}" %>
+
+<div class="mx-auto mb-4" style="max-width: 980px;">
+  <%= link_to "Volver a contingencias", ptm_contingency_reports_path, class: "d-inline-block mb-3" %>
+  <header class="bg-dark text-white rounded-4 p-4 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <h1 class="h4 mb-1">Contingencia <%= @report.folio %></h1>
+      <p class="text-white-50 mb-0"><%= @report.equipment %> · <%= @report.area %></p>
+    </div>
+    <%= link_to "Editar contingencia", edit_ptm_contingency_report_path(@report), class: "btn btn-light" %>
+  </header>
+
+  <div class="row g-3">
+    <% PtmContingencyReportsHelper::FORM_SECTIONS.each do |heading, fields| %>
+      <section class="col-md-6">
+        <div class="card h-100 border-0 shadow-sm rounded-4">
+          <div class="card-body">
+            <h2 class="h6 fw-bold mb-3"><%= heading %></h2>
+            <dl class="mb-0">
+              <% fields.each do |field, (label, type, _required)| %>
+                <% value = contingency_field_value(@report, field, type) %>
+                <% next if value.blank? %>
+                <dt class="small text-body-secondary"><%= label %></dt>
+                <dd class="text-break" style="white-space: pre-line;"><%= value %></dd>
+              <% end %>
+            </dl>
+          </div>
+        </div>
+      </section>
+    <% end %>
+    <% if @report.photos.attached? %>
+      <section class="col-12">
+        <div class="card border-0 shadow-sm rounded-4">
+          <div class="card-body">
+            <h2 class="h6 fw-bold">Fotos</h2>
+            <ul class="mb-0">
+              <% @report.photos.each do |photo| %>
+                <li><%= link_to photo.filename.to_s, rails_blob_path(photo, disposition: "attachment") %></li>
+              <% end %>
+            </ul>
+          </div>
+        </div>
+      </section>
+    <% end %>
+  </div>
+</div>

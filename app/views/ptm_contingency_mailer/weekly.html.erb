@@ -1,0 +1,24 @@
+<h1 style="font-size: 22px; color: #193850;">Resumen semanal de contingencias PTM</h1>
+<p><%= l(@week_start, format: :long) %> al <%= l(@week_end, format: :long) %></p>
+
+<% if @reports.empty? %>
+  <p>No hubo contingencias registradas para esas fechas.</p>
+<% else %>
+  <p>Total de contingencias <strong><%= @reports.size %></strong></p>
+  <% @reports.each do |report| %>
+    <div style="border-top: 1px solid #e2e8ee; padding: 8px 0;">
+      <p style="margin: 4px 0;">
+        <%= link_to report.folio, ptm_contingency_report_url(report) %> ·
+        <%= l(report.occurred_on) %> · <strong><%= report.equipment %></strong> · <%= report.area %>
+      </p>
+      <p style="margin: 4px 0;"><%= truncate(report.symptoms, length: 240) %></p>
+      <p style="margin: 4px 0;">
+        Solución <strong><%= report.resolution %></strong> · Equipo en servicio <strong><%= report.returned_to_service? ? "Sí" : "No" %></strong>
+        <% if report.downtime_minutes %> · Detención <strong><%= report.downtime_minutes %> min</strong><% end %>
+      </p>
+      <% if report.follow_up.present? %>
+        <p style="margin: 4px 0;">Pendiente<%= " (#{report.follow_up_priority})" if report.follow_up_priority.present? %> — <%= truncate(report.follow_up, length: 240) %></p>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>
