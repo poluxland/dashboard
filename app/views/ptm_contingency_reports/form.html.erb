@@ -46,7 +46,7 @@
               <%= form.file_field :photos, multiple: true, accept: PtmContingencyReport::PHOTO_TYPES.join(","),
                 class: "form-control", aria: { describedby: "contingency-photos-help" } %>
               <div class="form-text" id="contingency-photos-help">
-                Hasta 6 fotos por reporte, de hasta 10 MB cada una.
+                Hasta 6 fotos por reporte, de hasta 10 MB cada una. Se guardan en JPEG, con hasta 1.280 px en el lado más largo.
                 <% if @report.persisted? && @report.photos.attached? %>
                   Las fotos nuevas se agregan a las del reporte.
                 <% end %>

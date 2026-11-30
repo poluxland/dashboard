@@ -15,11 +15,7 @@ class PtmContingencyReportsController < ApplicationController
 
   def create
     @report = PtmContingencyReport.new
-    if @report.update(report_params)
-      redirect_to @report, notice: "Contingencia registrada.", status: :see_other
-    else
-      render :form, status: :unprocessable_entity
-    end
+    save_report("Contingencia registrada.")
   end
 
   def edit
@@ -27,11 +23,7 @@ class PtmContingencyReportsController < ApplicationController
   end
 
   def update
-    if @report.update(report_params)
-      redirect_to @report, notice: "Contingencia actualizada.", status: :see_other
-    else
-      render :form, status: :unprocessable_entity
-    end
+    @report.with_lock { save_report("Contingencia actualizada.") }
   end
 
   private
@@ -41,15 +33,35 @@ class PtmContingencyReportsController < ApplicationController
   end
 
   def report_params
-    attributes = params.expect(ptm_contingency_report: [
+    params.expect(ptm_contingency_report: [
       :occurred_on, :call_time, :arrival_time, :departure_time, :equipment, :area, :requester, :work_order, :team,
       :supervisor_contacted, :risk_assessment_done, :lockout, :special_permits,
       :symptoms, :probable_cause, :corrective_action, :failure_type, :equipment_stopped, :downtime_minutes,
       :resolution, :returned_to_service, :final_condition, :materials, :follow_up, :follow_up_priority, :received_by,
       { photos: [] }
     ])
+  end
+
+  def save_report(message)
+    attributes = report_params
     uploads = Array(attributes.delete(:photos)).reject(&:blank?)
-    attributes[:photos] = @report.photos.blobs.to_a + uploads if uploads.any?
-    attributes
+    @report.assign_attributes(attributes)
+    if uploads.any?
+      previous_photos = @report.photos.blobs.to_a
+      if previous_photos.size + uploads.size > PtmContingencyReport::PHOTO_LIMIT
+        raise PtmContingencyPhoto::InvalidUpload, "pueden ser hasta seis por reporte"
+      end
+
+      @report.photos = previous_photos + uploads.map { |upload| PtmContingencyPhoto.prepare(upload) }
+    end
+
+    if @report.save
+      redirect_to @report, notice: message, status: :see_other
+    else
+      render :form, status: :unprocessable_entity
+    end
+  rescue PtmContingencyPhoto::InvalidUpload => error
+    @report.errors.add(:photos, error.message)
+    render :form, status: :unprocessable_entity
   end
 end

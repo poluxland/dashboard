@@ -28,7 +28,16 @@ class PtmContingencyReportsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to report
     follow_redirect!
     assert_select "h1", text: "Contingencia #{report.folio}"
-    assert_select "a", text: "contingencia.png"
+    assert_select "a", text: "contingencia.jpg"
+    image = report.photos.first
+    assert_equal "image/jpeg", image.content_type
+    assert_operator image.byte_size, :<, logo.size
+    metadata, status = Open3.capture2(
+      "node", "-e", "require('sharp')(require('node:fs').readFileSync(0)).metadata().then(({ width, height }) => console.log(width, height))",
+      stdin_data: image.download, binmode: true
+    )
+    assert status.success?
+    assert_equal "1280 1280", metadata.strip
     assert_equal "Cinta 423", report.equipment
     assert_equal 55, report.downtime_minutes
     assert_equal false, report.risk_assessment_done
@@ -37,10 +46,11 @@ class PtmContingencyReportsControllerTest < ActionDispatch::IntegrationTest
 
     get edit_ptm_contingency_report_path(report)
     assert_response :success
-    patch ptm_contingency_report_path(report), params: { ptm_contingency_report: { resolution: "Definitiva" } }
+    patch ptm_contingency_report_path(report), params: { ptm_contingency_report: { resolution: "Definitiva", photos: [ photo_upload ] } }
     assert_redirected_to report
     assert_equal "Definitiva", report.reload.resolution
-    assert_equal 1, report.photos.size
+    assert_equal 2, report.photos.size
+    assert_includes report.photos.blobs.map(&:id), image.blob_id
   end
 
   test "requires the key contingency and safety details" do
@@ -56,7 +66,10 @@ class PtmContingencyReportsControllerTest < ActionDispatch::IntegrationTest
   private
 
   def photo_upload
-    png = Base64.decode64("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1sAAAAASUVORK5CYII=")
-    Rack::Test::UploadedFile.new(StringIO.new(png), "image/png", original_filename: "contingencia.png")
+    Rack::Test::UploadedFile.new(logo, "image/png", original_filename: "contingencia.png")
+  end
+
+  def logo
+    Rails.root.join("app/assets/images/impromaq-logo.png")
   end
 end

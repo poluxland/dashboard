@@ -5,6 +5,8 @@ class PtmContingencyReport < ApplicationRecord
   LOCKOUT_STATES = [ "Sí", "No", "No aplica" ].freeze
   PRIORITIES = %w[Alta Media Baja].freeze
   PHOTO_TYPES = %w[image/jpeg image/png image/webp].freeze
+  PHOTO_LIMIT = 6
+  PHOTO_UPLOAD_LIMIT = 10.megabytes
 
   has_many_attached :photos
   normalizes :equipment, :area, with: ->(value) { value.squish }
@@ -33,8 +35,8 @@ class PtmContingencyReport < ApplicationRecord
   end
 
   def validate_photos
-    errors.add(:photos, "pueden ser hasta seis por reporte") if photos.size > 6
-    if photos.any? { |photo| !photo.content_type.in?(PHOTO_TYPES) || photo.byte_size > 10.megabytes }
+    errors.add(:photos, "pueden ser hasta seis por reporte") if photos.size > PHOTO_LIMIT
+    if photos.any? { |photo| !photo.content_type.in?(PHOTO_TYPES) || photo.byte_size > PHOTO_UPLOAD_LIMIT }
       errors.add(:photos, "deben ser JPG, PNG o WEBP y pesar hasta 10 MB cada una")
     end
   end
