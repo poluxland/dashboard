@@ -1,9 +1,19 @@
 class PtmContingencyMailer < ReportMailer
   helper PtmContingencyReportsHelper
 
-  def created(report:, recipients:)
+  def created(report:, recipients:, test: false)
     @report = report
-    mail(to: recipients, subject: "Contingencia PTM #{@report.folio} · #{@report.equipment}")
+    @report_url = ptm_contingency_report_url(report)
+    @preview_filenames = report.photos.each_with_index.filter_map do |photo, index|
+      image = PtmContingencyPhoto.preview(photo)
+      next unless image
+
+      filename = "contingencia-foto-#{index + 1}.jpg"
+      attachments.inline[filename] = { mime_type: "image/jpeg", content: image }
+      filename
+    end
+    subject = "Contingencia PTM #{report.folio} · #{report.equipment}"
+    mail(to: recipients, subject: test ? "[PRUEBA] #{subject}" : subject)
   end
 
   def weekly(week_start:, recipients:)

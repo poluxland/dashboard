@@ -45,6 +45,23 @@ class PtmContingencyDeliveryTest < ActiveSupport::TestCase
     assert PtmContingencyWeeklyDelivery.find_by!(week_start: monday - 7.days).sent_at?
   end
 
+  test "the individual preview embeds the evidence photo and targets only its selected recipient" do
+    report = create_report(Date.new(2026, 11, 30), "Molino de prueba")
+    image = File.binread(Rails.root.join("app/assets/images/impromaq-logo.png"))
+    report.photos.attach(io: StringIO.new(image), filename: "evidencia.png", content_type: "image/png")
+
+    email = PtmContingencyMailer.created(report: report, recipients: [ RECIPIENTS.first ], test: true).message
+    photo = email.attachments["contingencia-foto-1.jpg"]
+    assert_equal [ RECIPIENTS.first ], email.to
+    assert_match(/\A\[PRUEBA\]/, email.subject)
+    assert photo.inline?
+    assert_equal "image/jpeg", photo.mime_type
+    assert_operator photo.body.decoded.bytesize, :<, image.bytesize
+    html = Nokogiri::HTML(email.html_part.decoded)
+    assert_equal photo.url, html.at_css("img[alt='Foto de la contingencia 1']")["src"]
+    assert_includes email.text_part.decoded, "/contingencias-ptm/#{report.id}"
+  end
+
   private
 
   def create_report(date, equipment)
