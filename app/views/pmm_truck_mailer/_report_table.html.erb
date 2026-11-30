@@ -1,0 +1,43 @@
+<table aria-labelledby="<%= heading_id %>" width="100%" cellpadding="0" cellspacing="0" border="0"
+  style="width:100%;border-collapse:collapse;font-size:13px;line-height:1.4;color:#172b42;">
+  <thead>
+    <tr>
+      <% headers.each_with_index do |header, index| %>
+        <% align = index.zero? ? "left" : "right" %>
+        <th scope="col" align="<%= align %>" bgcolor="#244d70"
+          style="padding:8px;border:1px solid #577691;background-color:#244d70;text-align:<%= align %>;color:#ffffff;">
+          <%= header %>
+        </th>
+      <% end %>
+    </tr>
+  </thead>
+  <tbody>
+    <% if rows.empty? %>
+      <tr>
+        <td colspan="<%= headers.size %>" style="padding:8px;border:1px solid #b7c8d8;color:#38536c;">Sin registros en este período.</td>
+      </tr>
+    <% end %>
+    <% rows.each_with_index do |(label, *values), index| %>
+      <% background = index.even? ? "#ffffff" : "#f0f5fa" %>
+      <% style = "padding:8px;border:1px solid #b7c8d8;background-color:#{background};" %>
+      <tr>
+        <th scope="row" align="left" bgcolor="<%= background %>" style="<%= style %>text-align:left;font-weight:normal;"><%= label %></th>
+        <% values.each do |value| %>
+          <td align="right" bgcolor="<%= background %>" style="<%= style %>text-align:right;white-space:nowrap;"><%= value %></td>
+        <% end %>
+      </tr>
+    <% end %>
+  </tbody>
+  <% if local_assigns[:total] %>
+    <% label, *values = total %>
+    <% style = "padding:8px;border:1px solid #b7c8d8;background-color:#dce8f4;font-weight:bold;" %>
+    <tfoot>
+      <tr>
+        <th scope="row" align="left" bgcolor="#dce8f4" style="<%= style %>text-align:left;"><%= label %></th>
+        <% values.each do |value| %>
+          <td align="right" bgcolor="#dce8f4" style="<%= style %>text-align:right;white-space:nowrap;"><%= value %></td>
+        <% end %>
+      </tr>
+    </tfoot>
+  <% end %>
+</table>

@@ -10,11 +10,13 @@ class PmmTruckMailer < ApplicationMailer
     miguel.basulto@meloncementos.cl
   ].freeze
 
-  def report(scheduled_at:)
-    local = scheduled_at.in_time_zone(PmmTruck::CHILE)
-    @periods = PmmTruckReport.new(local.to_date).periods
+  def report(scheduled_at:, test_recipient: nil)
+    @local_time = scheduled_at.in_time_zone(PmmTruck::CHILE)
+    @periods = PmmTruckReport.new(@local_time.to_date).periods
     url_options = Rails.env.production? ? { host: "msindustrial.cl", protocol: "https" } : {}
     @truck_url = pmm_trucks_url(**url_options)
-    mail(to: RECIPIENTS, subject: "Reporte camiones - #{local.strftime('%d/%m/%Y %H:%M')}")
+    subject = "Reporte camiones - #{@local_time.strftime('%d/%m/%Y %H:%M')}"
+    subject = "[PRUEBA] #{subject}" if test_recipient
+    mail(to: test_recipient || RECIPIENTS, subject: subject)
   end
 end

@@ -1,25 +1,40 @@
-<h1 style="font-size:22px">Reporte de camiones · La Calera</h1>
-<p><%= link_to "Ver camiones en planta", @truck_url, style: "display:inline-block;background:#2457a6;color:#fff;padding:10px 14px;text-decoration:none;border-radius:4px" %></p>
-<h2 style="font-size:18px">Resumen BRU</h2>
-<table cellpadding="6" style="border-collapse:collapse;text-align:left">
-  <thead><tr><th>Período</th><th>BRU y bateas</th><th>BRU</th><th>Porcentaje BRU</th></tr></thead>
-  <tbody>
-    <% @periods.each do |label, period| %>
-      <tr><td><%= label %></td><td><%= period[:bru_eligible] %></td><td><%= period[:bru] %></td><td><%= pmm_compliance(period[:bru_eligible], period[:bru]) %></td></tr>
-    <% end %>
-  </tbody>
-</table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#edf2f7" style="background-color:#edf2f7;">
+  <tr>
+    <td align="center" style="padding:16px 8px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:680px;font-family:Arial,Helvetica,sans-serif;color:#172b42;">
+        <tr>
+          <td bgcolor="#173654" style="background-color:#173654;padding:22px 18px;color:#ffffff;">
+            <h1 style="margin:0;font-size:24px;line-height:1.25;color:#ffffff;">Reporte de camiones</h1>
+            <p style="margin:6px 0 0;font-size:14px;color:#e3edf8;">La Calera · <%= @local_time.strftime("%d/%m/%Y %H:%M") %></p>
+            <p style="margin:14px 0 0;">
+              <%= link_to "Ver camiones en planta", @truck_url,
+                style: "display:inline-block;background-color:#ffffff;color:#173654;padding:9px 13px;text-decoration:none;font-size:14px;font-weight:bold;border-radius:4px;" %>
+            </p>
+          </td>
+        </tr>
+        <tr>
+          <td bgcolor="#ffffff" style="background-color:#ffffff;padding:18px;">
+            <h2 id="bru-summary" style="margin:0 0 10px;font-size:18px;color:#173654;">Resumen BRU</h2>
+            <% bru_rows = @periods.map do |label, period|
+                 [label, period[:bru_eligible], period[:bru], pmm_compliance(period[:bru_eligible], period[:bru])]
+               end %>
+            <%= render "report_table", heading_id: "bru-summary", headers: ["Período", "BRU y bateas", "BRU", "% BRU"], rows: bru_rows %>
 
-<% @periods.each do |label, period| %>
-  <% count, average, within = period[:totals] %>
-  <h2 style="font-size:18px"><%= label %></h2>
-  <p><%= count %> camiones · <%= pmm_metric(average) %> min de espera promedio · <%= pmm_compliance(count, within) %> hasta 60 min</p>
-  <table cellpadding="6" style="border-collapse:collapse;text-align:left">
-    <thead><tr><th>Materia prima</th><th>Camiones</th><th>Espera promedio (min)</th></tr></thead>
-    <tbody>
-      <% period[:results].each do |material, quantity, wait| %>
-        <tr><td><%= material %></td><td><%= quantity %></td><td><%= pmm_metric(wait) %></td></tr>
-      <% end %>
-    </tbody>
-  </table>
-<% end %>
+            <% @periods.each_with_index do |(label, period), index| %>
+              <% count, average, within = period[:totals] %>
+              <% heading_id = "truck-period-#{index}" %>
+              <h2 id="<%= heading_id %>" style="margin:24px 0 10px;font-size:18px;color:#173654;"><%= label %></h2>
+              <% material_rows = period[:results].map { |material, quantity, wait| [material, quantity, pmm_metric(wait)] } %>
+              <%= render "report_table", heading_id: heading_id, headers: ["Materia prima", "Camiones", "Espera prom. (min)"],
+                rows: material_rows, total: ["Total del período", count, pmm_metric(average)] %>
+              <p style="margin:8px 0 0;font-size:13px;line-height:1.4;color:#38536c;">
+                Cumplimiento hasta 60 min <strong style="color:#173654;"><%= pmm_compliance(count, within) %></strong>
+              </p>
+            <% end %>
+
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>

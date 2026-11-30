@@ -297,6 +297,24 @@ class PmmTrucksTest < ActionDispatch::IntegrationTest
     assert_includes message.html_part.decoded, "Resumen BRU"
   end
 
+  test "the truck email test targets one inbox and renders the BRU and material tables" do
+    PmmTruck.create!(fecha: @today, pmm_material: @material, tipo: "BRU", wait: 45, finished: true)
+    recipient = "preview@example.com"
+    message = PmmTruckMailer.report(scheduled_at: Time.current, test_recipient: recipient).message
+
+    assert_equal [ recipient ], message.to
+    assert_empty Array(message.cc)
+    assert_empty Array(message.bcc)
+    assert_match(/\A\[PRUEBA\] Reporte camiones/, message.subject)
+
+    html = Nokogiri::HTML(message.html_part.decoded)
+    assert_equal 4, html.css("table[aria-labelledby='bru-summary'] tbody tr").size
+    today = html.at_css("table[aria-labelledby='truck-period-0']")
+    assert_includes today.at_css("tbody tr").text, @material.nombre
+    assert_equal [ "1", "45" ], today.css("tfoot td").map { |cell| cell.text.strip }
+    assert_equal "Sin registros en este período.", html.at_css("table[aria-labelledby='truck-period-1'] tbody td").text
+  end
+
   test "the annual report compares integer waits to a fractional outlier threshold" do
     [ *Array.new(19, 60), 300 ].each do |wait|
       PmmTruck.create!(pmm_material: @material, fecha: @today, tipo: "Plano", wait: wait, finished: true)
