@@ -31,15 +31,12 @@ class PtmDashboard
       report.production.to_i.positive? && report.usable_times? &&
         (report.source_key.blank? || report.ptm_events.any?) && report.ptm_events.all? { |event| event.stop_type.present? }
     end
-    failures = classified.sum { |report| report.ptm_events.count { |event| event.stop_type == "failure" && event.minutes.positive? } }
+    failures = classified.flat_map(&:ptm_events).select { |event| event.stop_type == "failure" && event.minutes.positive? }
     operating_minutes = classified.size * PtmReport::SHIFT_MINUTES - classified.sum(&:stopped_minutes)
-    if failures.positive?
-      operating_hours = operating_minutes.fdiv(60)
-      mtbf = operating_hours / failures
-      estimate = mtbf.positive? ? 100 * Math.exp(-PtmReport::SHIFT_HOURS / mtbf) : 0.0
-    end
+    denominator = operating_minutes - failures.sum(&:minutes)
+    percentage = operating_minutes.fdiv(denominator) * 100 unless denominator.zero?
 
-    { estimate: estimate, coverage: classified.size, failures: failures }
+    { percentage: percentage, coverage: classified.size, failures: failures.size }
   end
 
   def pareto(attribute)

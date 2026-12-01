@@ -30,7 +30,8 @@ class PtmReportsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".card-body .small", text: "3.000 sacos"
     assert_select ".card-body .small", text: "375 sacos/h"
     assert_select "td .small", text: "3.000 sacos"
-    assert_select "#ptm-reliability .h4", text: "31,9%"
+    assert_select "#ptm-reliability .h4", text: "107,7%"
+    assert_select "#ptm-reliability p", text: "Horas de operación ÷ (horas de operación − horas de falla) × 100"
     get edit_ptm_report_path(PtmReport.last)
     assert_response :success
   end
@@ -55,7 +56,17 @@ class PtmReportsControllerTest < ActionDispatch::IntegrationTest
     result = PtmDashboard.new("all").reliability
     assert_equal 2, result[:coverage]
     assert_equal 1, result[:failures]
-    assert_in_delta Math.exp(-8.0 / 15.5) * 100, result[:estimate], 0.001
+    assert_in_delta 15.5 / (15.5 - 0.5) * 100, result[:percentage], 0.001
+  end
+
+  test "reliability reports 100 percent without failures and is undefined with a zero denominator" do
+    report = PtmReport.create!(date: Date.current, shift: "TM", author_email: "prueba", production: 1000)
+    assert_equal 100.0, PtmDashboard.new("all").reliability[:percentage]
+
+    report.ptm_events.create!(equipment: "Radimat", minutes: 240, stop_type: "failure")
+    result = PtmDashboard.new("all").reliability
+    assert_equal 1, result[:coverage]
+    assert_nil result[:percentage]
   end
 
   test "duplicate shifts rejected and imported records protected" do
