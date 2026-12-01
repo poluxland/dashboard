@@ -54,6 +54,29 @@ class SopladosTest < ActionDispatch::IntegrationTest
     assert_select ".alert-danger"
   end
 
+  test "limits reject new readings and allow an unrelated edit of a legacy outlier" do
+    assert_no_enqueued_emails do
+      assert_no_difference "Soplado.count" do
+        post soplados_path, params: {
+          soplado: { supervisor: "Operador", fecha: "2026-11-16T14:35", horno: "849", presion5: "8832", so3: "0" }
+        }
+      end
+    end
+    assert_response :unprocessable_entity
+    assert_select ".alert-danger li", text: /entre 0 y 180/
+    assert_select ".alert-danger li", text: /entre 0 y 1200/
+
+    legacy = Soplado.create!(fecha: Time.current, supervisor: "Original")
+    legacy.update_columns(horno: 849)
+    sign_in_with_google
+    patch soplado_path(legacy), params: { soplado: { supervisor: "Actualizado", horno: "849" } }
+    assert_redirected_to soplado_path(legacy)
+    assert_equal 849, legacy.reload.horno
+    patch soplado_path(legacy), params: { soplado: { horno: "850" } }
+    assert_response :unprocessable_entity
+    assert_equal 849, legacy.reload.horno
+  end
+
   test "the signed-in history filters by the Chilean date and allows editing the full record" do
     first = Soplado.create!(fecha: Time.utc(2026, 11, 17, 2, 30), supervisor: "Uno", carbon_horno: 2.4)
     Soplado.create!(fecha: Time.utc(2026, 11, 17, 3, 30), supervisor: "Dos")
@@ -80,21 +103,48 @@ class SopladosTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
-  test "the charts include the ERP measurements and keep zero values" do
+  test "the charts keep zero values, exclude legacy outliers and show SO3, coal and Jetin" do
     travel_to Time.utc(2026, 11, 19, 15) do
-      sample = Soplado.create!(fecha: 2.days.ago, supervisor: "Uno", horno: 120, presion2: 0, presion5: 850)
+      sample = Soplado.create!(fecha: 2.days.ago, supervisor: "Uno", horno: 120, presion2: 0, presion5: 850,
+        so3: 1.4, carbon_horno: 2.4, jetin: true)
+      outlier = Soplado.create!(fecha: 3.days.ago, supervisor: "Error", jetin: false)
+      outlier.update_columns(horno: 849, presion5: 8832, presion4: 864)
+      Soplado.create!(fecha: 4.days.ago, supervisor: "Sin respuesta")
       Soplado.create!(fecha: 2.years.ago, supervisor: "Anterior", horno: 100)
       sign_in_with_google
       get graficos_soplados_path
       assert_response :success
-      assert_select "canvas", count: 3
+      assert_select "canvas", count: 6
+      assert_select "h2", text: "SO₃"
+      assert_select "p", text: /3 mediciones fuera de rango/
+      assert_select "#soplados-jetin + dl dd", count: 4 do |values|
+        assert_equal [ "1", "1", "1", "50,0 %" ], values.map { |value| value.text.strip }
+      end
       assert_select "[data-soplados-charts-series-value]" do |charts|
         series = JSON.parse(charts.first["data-soplados-charts-series-value"])
         assert_equal [ [ sample.fecha.to_i * 1000, 120.0 ] ], series["horno"]
         assert_equal [ [ sample.fecha.to_i * 1000, 0.0 ] ], series["presion2"]
         assert_equal [ [ sample.fecha.to_i * 1000, 850.0 ] ], series["presion5"]
+        assert_equal [ [ sample.fecha.to_i * 1000, 1.4 ] ], series["so3"]
+        assert_empty series["presion4"]
       end
     end
+  end
+
+  test "the charts filter a custom period by inclusive Chilean dates and validate the order" do
+    Soplado.create!(fecha: Time.utc(2026, 11, 17, 2, 59), supervisor: "Previo", so3: 2.0, jetin: true)
+    included = Soplado.create!(fecha: Time.utc(2026, 11, 17, 3), supervisor: "Inicio", so3: 0, jetin: false)
+    Soplado.create!(fecha: Time.utc(2026, 11, 18, 3), supervisor: "Siguiente", so3: 1.0, jetin: true)
+    sign_in_with_google
+    get graficos_soplados_path, params: { desde: "2026-11-17", hasta: "2026-11-17" }
+    assert_response :success
+    assert_select "[data-soplados-charts-jetin-value]" do |charts|
+      series = JSON.parse(charts.first["data-soplados-charts-series-value"])
+      assert_equal [ [ included.fecha.to_i * 1000, 0.0 ] ], series["so3"]
+      assert_equal [ [ "17/11", 0, 1, 0 ] ], JSON.parse(charts.first["data-soplados-charts-jetin-value"])
+    end
+    get graficos_soplados_path, params: { desde: "2026-11-18", hasta: "2026-11-17" }
+    assert_redirected_to graficos_soplados_path
   end
 
   test "history exports keep the filters and protect spreadsheet cells from formulas" do

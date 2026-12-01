@@ -1,6 +1,8 @@
 require "csv"
 
 class SopladosController < ApplicationController
+  PERIODS = { "7" => "7 días", "30" => "30 días", "90" => "90 días", "year" => "12 meses" }.freeze
+
   skip_before_action :authenticate_user!, only: %i[new create]
   around_action :use_chilean_time
   before_action :set_soplado, only: %i[show edit update destroy]
@@ -42,13 +44,23 @@ class SopladosController < ApplicationController
   end
 
   def graficos
-    @hasta = Time.current
-    @desde = @hasta - 1.year
-    fields = %i[horno presion5 presion1 presion2 presion3 presion4 presion6]
-    rows = Soplado.where(fecha: @desde..@hasta).order(:fecha, :id).pluck(:fecha, *fields)
-    @series = fields.each_with_index.to_h do |field, index|
-      [ field, rows.filter_map { |row| [ row.first.to_i * 1000, row[index + 1] ] if row[index + 1] } ]
+    filters = params.permit(:periodo, :desde, :hasta)
+    today = Date.current
+    @periods = PERIODS
+    @period = filters[:periodo].presence_in(PERIODS.keys) || "year" unless filters[:desde].present? || filters[:hasta].present?
+    @hasta = filters[:hasta].present? ? Date.iso8601(filters[:hasta]) : today
+    @desde = if filters[:desde].present?
+      Date.iso8601(filters[:desde])
+    elsif @period && @period != "year"
+      @hasta - (@period.to_i - 1)
+    else
+      @hasta.prev_year
     end
+    raise Date::Error if @desde > @hasta
+
+    @dashboard = SopladoDashboard.new(from: @desde, to: @hasta)
+  rescue Date::Error
+    redirect_to graficos_soplados_path, alert: "Indica un período válido. La fecha Desde debe ser anterior o igual a Hasta."
   end
 
   def new

@@ -23,14 +23,15 @@
   <section class="card card-body shadow-sm mb-3">
     <h2 class="h5">Mediciones</h2>
     <div class="row g-3">
-      <% Soplado::MEASUREMENTS.each do |field, (label, reference)| %>
+      <% Soplado::MEASUREMENTS.each do |field, (label, reference, range)| %>
         <div class="col-6 col-md-4">
           <%= form.label field, label, class: "form-label" %>
           <%= form.text_field field, inputmode: "decimal", class: "form-control",
-                              aria: reference ? { describedby: "soplado_#{field}_referencia" } : {} %>
-          <% if reference %>
-            <div class="form-text" id="soplado_<%= field %>_referencia">Normal <%= reference %></div>
-          <% end %>
+                              aria: { describedby: "soplado_#{field}_referencia" } %>
+          <div class="form-text" id="soplado_<%= field %>_referencia">
+            <% if reference %>Normal <%= reference %> · <% end %>
+            Admite <%= number_with_delimiter(range.begin) %> a <%= number_with_delimiter(range.end) %>
+          </div>
         </div>
       <% end %>
     </div>

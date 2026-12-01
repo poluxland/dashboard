@@ -1,47 +1,100 @@
 <% content_for :title, "Gráficos de soplado TC" %>
 
 <section class="py-2">
-  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
     <h1 class="h3 mb-0">Gráficos de soplado TC</h1>
-    <%= link_to "Ver historial", soplados_path, class: "btn btn-outline-secondary" %>
+    <%= link_to "Ver historial del período", soplados_path(desde: @desde, hasta: @hasta), class: "btn btn-outline-secondary" %>
   </div>
-  <p class="text-body-secondary">Registros del <%= @desde.strftime("%d/%m/%Y") %> al <%= @hasta.strftime("%d/%m/%Y") %></p>
 
-  <% if @series.values.any?(&:present?) %>
+  <nav class="d-flex flex-wrap gap-2 mb-3" aria-label="Períodos de soplado TC">
+    <% @periods.each do |value, label| %>
+      <%= link_to label, graficos_soplados_path(periodo: value),
+        class: class_names("btn btn-sm", @period == value ? "btn-primary" : "btn-outline-primary"),
+        aria: { current: ("page" if @period == value) } %>
+    <% end %>
+  </nav>
+  <%= form_with url: graficos_soplados_path, method: :get, class: "d-flex flex-wrap align-items-end gap-2 mb-3" do |form| %>
+    <div>
+      <%= form.label :desde, "Desde", class: "form-label mb-1" %>
+      <%= form.date_field :desde, value: @desde, required: true, class: "form-control" %>
+    </div>
+    <div>
+      <%= form.label :hasta, "Hasta", class: "form-label mb-1" %>
+      <%= form.date_field :hasta, value: @hasta, required: true, class: "form-control" %>
+    </div>
+    <%= form.submit "Consultar", class: "btn btn-outline-primary" %>
+  <% end %>
+
+  <p class="text-body-secondary">
+    Del <%= l(@desde) %> al <%= l(@hasta) %> · <%= pluralize(@dashboard.count, "registro", plural: "registros") %>
+    <% if @dashboard.excluded.positive? %>
+      · <%= pluralize(@dashboard.excluded, "medición fuera de rango", plural: "mediciones fuera de rango") %> fuera de los gráficos.
+    <% end %>
+  </p>
+
+  <% if @dashboard.count.positive? %>
     <div class="row g-3" data-controller="soplados-charts"
-          data-soplados-charts-series-value="<%= @series.to_json %>"
-          data-soplados-charts-from-value="<%= @desde.to_i * 1000 %>"
-          data-soplados-charts-to-value="<%= @hasta.to_i * 1000 %>">
-      <div class="col-md-6">
-        <section class="card card-body">
-          <h2 class="h5">Producción del horno</h2>
-          <div style="height: 265px">
-            <canvas role="img" aria-label="Alimentación del horno en toneladas por hora"
-                    data-soplados-charts-target="horno"></canvas>
-          </div>
-        </section>
-      </div>
-      <div class="col-md-6">
-        <section class="card card-body">
-          <h2 class="h5">Temperatura CC54</h2>
-          <div style="height: 265px">
-            <canvas role="img" aria-label="Temperatura CC54 por fecha"
-                    data-soplados-charts-target="temperature"></canvas>
-          </div>
-        </section>
-      </div>
+          data-soplados-charts-series-value="<%= @dashboard.series.to_json %>"
+          data-soplados-charts-jetin-value="<%= @dashboard.jetin_periods.to_json %>"
+          data-soplados-charts-from-value="<%= @dashboard.from_time.to_i * 1000 %>"
+          data-soplados-charts-to-value="<%= @dashboard.to_time.to_i * 1000 - 1 %>">
       <div class="col-12">
-        <section class="card card-body">
-          <h2 class="h5">Presiones</h2>
-          <div style="height: 315px">
-            <canvas role="img" aria-label="Presiones del ducto ascendente, CC54 y Quench"
-                    data-soplados-charts-target="pressure"></canvas>
+        <section class="card card-body" aria-labelledby="soplados-jetin">
+          <h2 class="h5" id="soplados-jetin">Uso de Jetin</h2>
+          <% used = @dashboard.jetin_totals %>
+          <dl class="row row-cols-2 row-cols-md-4 g-2 mb-2">
+            <% [
+              ["Sí", used[true], "text-success"],
+              ["No", used[false], "text-body"],
+              ["Sin informar", used[nil], "text-body-secondary"],
+              ["Uso entre respuestas", @dashboard.jetin_usage ? number_to_percentage(@dashboard.jetin_usage, precision: 1) : "—", "text-primary"]
+            ].each do |label, value, color| %>
+              <div class="col">
+                <dt class="small fw-normal rounded-top-3 bg-body-tertiary px-2 pt-2"><%= label %></dt>
+                <dd class="h5 mb-0 rounded-bottom-3 bg-body-tertiary px-2 pb-2 <%= color %>"><%= value %></dd>
+              </div>
+            <% end %>
+          </dl>
+          <div style="height: 230px">
+            <canvas role="img" aria-label="Uso de Jetin por período, con respuestas Sí, No y Sin informar"
+                    data-soplados-charts-target="jetin"></canvas>
           </div>
         </section>
       </div>
+
+      <% [
+        ["Producción del horno", "horno", [:horno]],
+        ["Temperatura CC54", "temperature", [:presion5]],
+        ["SO₃", "so3", [:so3]],
+        ["Alimentación de carbón", "carbon", [:carbon_horno, :carbon_precalcinador]],
+        ["Presiones", "pressure", [:presion1, :presion2, :presion3, :presion4, :presion6]]
+      ].each do |title, target, fields| %>
+        <div class="<%= target == "pressure" ? "col-12" : "col-md-6" %>">
+          <section class="card card-body h-100">
+            <h2 class="h5"><%= title %></h2>
+            <% if fields.any? { |field| @dashboard.series.fetch(field).any? } %>
+              <div style="height: 265px">
+                <canvas role="img" aria-label="<%= title %> por fecha" data-soplados-charts-target="<%= target %>"></canvas>
+              </div>
+            <% else %>
+              <p class="text-body-secondary mb-0">Sin mediciones válidas en este período.</p>
+            <% end %>
+          </section>
+        </div>
+      <% end %>
       <p hidden class="text-body-secondary" data-soplados-charts-target="error">No se pudieron cargar los gráficos.</p>
     </div>
   <% else %>
-    <p>Sin mediciones para este período.</p>
+    <p>Sin registros para este período.</p>
   <% end %>
+
+  <details class="mt-3">
+    <summary>Rangos de registro</summary>
+    <dl class="row mt-2 mb-0">
+      <% Soplado::MEASUREMENTS.each_value do |label, _, range| %>
+        <dt class="col-sm-6"><%= label %></dt>
+        <dd class="col-sm-6"><%= number_with_delimiter(range.begin) %> a <%= number_with_delimiter(range.end) %></dd>
+      <% end %>
+    </dl>
+  </details>
 </section>
