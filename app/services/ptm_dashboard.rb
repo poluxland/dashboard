@@ -20,9 +20,11 @@ class PtmDashboard
     sacks = known.sum(&:production) if known.any?
     tons = sacks&.*(PtmReport::TONS_PER_SACK)
     hours = known.size * PtmReport::SHIFT_HOURS
+    total_minutes = timed.size * PtmReport::SHIFT_MINUTES
+    available = (total_minutes - timed.sum(&:stopped_minutes)).fdiv(total_minutes) * 100 if total_minutes.positive?
     { tons: tons, sacks: sacks, rate: tons&.fdiv(hours), sack_rate: sacks&.fdiv(hours),
       minutes: rows.sum(&:stopped_minutes), events: rows.sum { |r| r.ptm_events.size },
-      available: timed.any? ? (1 - timed.sum(&:stopped_minutes).fdiv(timed.size * PtmReport::SHIFT_MINUTES)) * 100 : nil,
+      available: available,
       coverage: timed.size, missing_production: rows.size - known.size }
   end
 

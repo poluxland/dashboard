@@ -11,6 +11,7 @@ class PtmReportsControllerTest < ActionDispatch::IntegrationTest
     get ptm_reports_path
     assert_response :success
     assert_select "canvas", count: 6
+    assert_select "#ptm-availability .h4", text: "—"
     assert_select "#ptm-reliability .h4", text: "—"
     get new_ptm_report_path
     assert_response :success
@@ -30,8 +31,10 @@ class PtmReportsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".card-body .small", text: "3.000 sacos"
     assert_select ".card-body .small", text: "375 sacos/h"
     assert_select "td .small", text: "3.000 sacos"
+    assert_select "#ptm-availability .h4", text: "87,5%"
+    assert_select "#ptm-availability p.small", text: "(Tiempo total − tiempo de paro) ÷ tiempo total × 100"
     assert_select "#ptm-reliability .h4", text: "93,3%"
-    assert_select "#ptm-reliability p", text: "Horas de operación ÷ (horas de operación + horas de falla) × 100"
+    assert_select "#ptm-reliability p.small", text: "Horas de operación ÷ (horas de operación + horas de falla) × 100"
     get edit_ptm_report_path(PtmReport.last)
     assert_response :success
   end

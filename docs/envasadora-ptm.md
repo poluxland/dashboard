@@ -18,7 +18,7 @@ Validación inicial: 7.839 filas, 1.768 turnos, 58 turnos con observaciones. Nor
 
 - Toneladas: sacos × 0,025, solo producción informada.
 - Rendimiento por hora de turno: toneladas / (8 × turnos con producción informada). No representa toneladas por hora efectiva de operación.
-- Tiempo sin detenciones registradas: (480 − minutos de detención) / 480 por turno. El consolidado usa sumas de los turnos con tiempos utilizables. Se excluyen los grupos señalados y tiempos desconocidos. Incluye paradas operacionales, no equivale a confiabilidad mecánica.
+- Disponibilidad: (tiempo total − tiempo de paro) ÷ tiempo total × 100. El tiempo total suma 480 minutos por turno con tiempos utilizables. El tiempo de paro incluye las fallas y las detenciones operacionales o programadas de esos turnos.
 - Paretos: minutos declarados por equipo/fase y por causa; las 12 categorías con más minutos, sin Otros. Los tiempos no tienen inicio/fin, por lo que no es posible descontar superposiciones históricas.
 - Confiabilidad = horas de operación ÷ (horas de operación + horas de falla) × 100. Las horas de operación representan el tiempo sin detenciones registradas. Las horas de falla suman las detenciones no planificadas. Solo incluye turnos con producción positiva, tiempos utilizables y detenciones clasificadas. Si el denominador es cero, se muestra un guion.
 - El cálculo de OEE y calidad requiere datos adicionales de PTM.
