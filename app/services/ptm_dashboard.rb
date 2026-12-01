@@ -36,9 +36,7 @@ class PtmDashboard
     failures = classified.flat_map(&:ptm_events).select { |event| event.stop_type == "failure" && event.minutes.positive? }
     operating_minutes = classified.size * PtmReport::SHIFT_MINUTES - classified.sum(&:stopped_minutes)
     denominator = operating_minutes + failures.sum(&:minutes)
-    percentage = operating_minutes.fdiv(denominator) * 100 unless denominator.zero?
-
-    { percentage: percentage, coverage: classified.size, failures: failures.size }
+    operating_minutes.fdiv(denominator) * 100 unless denominator.zero?
   end
 
   def pareto(attribute)

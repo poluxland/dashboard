@@ -32,9 +32,9 @@ class PtmReportsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".card-body .small", text: "375 sacos/h"
     assert_select "td .small", text: "3.000 sacos"
     assert_select "#ptm-availability .h4", text: "87,5%"
-    assert_select "#ptm-availability p.small", text: "(Tiempo total − tiempo de paro) ÷ tiempo total × 100"
+    assert_select "#ptm-availability p.small", text: "(Total − paro) ÷ total × 100"
     assert_select "#ptm-reliability .h4", text: "93,3%"
-    assert_select "#ptm-reliability p.small", text: "Horas de operación ÷ (horas de operación + horas de falla) × 100"
+    assert_select "#ptm-reliability p.small", text: "h operación ÷ (h operación + h falla) × 100"
     get edit_ptm_report_path(PtmReport.last)
     assert_response :success
   end
@@ -56,23 +56,18 @@ class PtmReportsControllerTest < ActionDispatch::IntegrationTest
     ])
     PtmReport.create!(**base.merge(date: Date.current.yesterday), shift: "TT")
 
-    result = PtmDashboard.new("all").reliability
-    assert_equal 2, result[:coverage]
-    assert_equal 1, result[:failures]
-    assert_in_delta 15.5 / (15.5 + 0.5) * 100, result[:percentage], 0.001
+    assert_in_delta 15.5 / (15.5 + 0.5) * 100, PtmDashboard.new("all").reliability, 0.001
   end
 
   test "reliability reports 100 percent without failures and is undefined with a zero denominator" do
     report = PtmReport.create!(date: Date.current, shift: "TM", author_email: "prueba", production: 1000)
-    assert_equal 100.0, PtmDashboard.new("all").reliability[:percentage]
+    assert_equal 100.0, PtmDashboard.new("all").reliability
 
     stop = report.ptm_events.create!(equipment: "Radimat", minutes: 240, stop_type: "failure")
-    assert_equal 50.0, PtmDashboard.new("all").reliability[:percentage]
+    assert_equal 50.0, PtmDashboard.new("all").reliability
 
     stop.update!(minutes: 480, stop_type: "other")
-    result = PtmDashboard.new("all").reliability
-    assert_equal 1, result[:coverage]
-    assert_nil result[:percentage]
+    assert_nil PtmDashboard.new("all").reliability
   end
 
   test "duplicate shifts rejected and imported records protected" do

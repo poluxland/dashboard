@@ -5,7 +5,6 @@
   <nav class="d-flex flex-wrap gap-2 mb-3" aria-label="Período"><% PtmDashboard::PERIODS.each do |key, label| %><%= link_to label, ptm_reports_path(period: key), class: class_names("btn btn-sm", @dashboard.period == key ? "btn-primary" : "btn-outline-primary"), aria: { current: @dashboard.period == key } %><% end %></nav>
   <p class="small text-body-secondary"><%= l @dashboard.from %> al <%= l @dashboard.to %>. Los períodos se basan en la última fecha con datos hasta hoy.</p>
   <% totals = @dashboard.totals %>
-  <% reliability = @dashboard.reliability %>
   <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-3 mb-4">
     <% [
       ["Producción", totals[:tons], " t", totals[:sacks], " sacos"],
@@ -24,23 +23,14 @@
       <div class="card card-body h-100" id="ptm-availability">
         <div class="small">Disponibilidad</div>
         <div class="h4 mb-1"><%= dashboard_number(totals[:available], suffix: "%") %></div>
-        <p class="small text-body-secondary mb-1">(Tiempo total − tiempo de paro) ÷ tiempo total × 100</p>
+        <p class="small text-body-secondary mb-0">(Total − paro) ÷ total × 100</p>
       </div>
     </div>
     <div class="col">
       <div class="card card-body h-100" id="ptm-reliability">
         <div class="small">Confiabilidad</div>
-        <div class="h4 mb-1"><%= dashboard_number(reliability[:percentage], suffix: "%") %></div>
-        <p class="small text-body-secondary mb-1">Horas de operación ÷ (horas de operación + horas de falla) × 100</p>
-        <div class="small text-body-secondary">
-          <% if reliability[:coverage].zero? %>
-            Sin turnos con producción y detenciones clasificadas.
-          <% else %>
-            <%= pluralize(reliability[:coverage], "turno evaluado", plural: "turnos evaluados") %> ·
-            <%= pluralize(reliability[:failures], "falla no planificada", plural: "fallas no planificadas") %>
-            <% if reliability[:percentage].nil? %><div>El denominador es cero.</div><% end %>
-          <% end %>
-        </div>
+        <div class="h4 mb-1"><%= dashboard_number(@dashboard.reliability, suffix: "%") %></div>
+        <p class="small text-body-secondary mb-0">h operación ÷ (h operación + h falla) × 100</p>
       </div>
     </div>
   </div>
