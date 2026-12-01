@@ -1,4 +1,7 @@
 class PtmReport < ApplicationRecord
+  TONS_PER_SACK = 0.025
+  SHIFT_HOURS = 8
+  SHIFT_MINUTES = SHIFT_HOURS * 60
   SHIFTS = { "TN" => "Noche", "TM" => "Mañana", "TT" => "Tarde" }.freeze
   has_many :ptm_events, dependent: :destroy, inverse_of: :ptm_report
   accepts_nested_attributes_for :ptm_events, allow_destroy: true, reject_if: :all_blank
@@ -12,12 +15,12 @@ class PtmReport < ApplicationRecord
   end
 
   def usable_times?
-    review_notes.blank? && ptm_events.all? { |event| event.minutes.present? } && stopped_minutes <= 480
+    review_notes.blank? && ptm_events.all? { |event| event.minutes.present? } && stopped_minutes <= SHIFT_MINUTES
   end
 
   private
 
   def event_minutes_fit_shift
-    errors.add(:base, "Las detenciones no pueden superar los 480 minutos del turno.") if stopped_minutes > 480
+    errors.add(:base, "Las detenciones no pueden superar los 480 minutos del turno.") if stopped_minutes > SHIFT_MINUTES
   end
 end

@@ -8,7 +8,7 @@
     <div class="col-md-4"><%= f.label :production, "Producción (sacos)", class: "form-label" %><%= f.number_field :production, min: 0, step: 1, class: "form-control" %></div>
   </div>
   <h2 class="h5">Fallas y detenciones</h2>
-  <p class="small text-body-secondary">Registra también detenciones operacionales (colación, inicio, cierre, cambios). No dupliques minutos de eventos simultáneos. Si no hubo detenciones, puedes dejar la lista vacía.</p>
+  <p class="small text-body-secondary">Clasifica cada detención para el cálculo de confiabilidad. Incluye las pausas operacionales, como colación, inicio, cierre y cambios. Registra una sola vez los minutos de eventos simultáneos. Si el turno transcurrió sin detenciones, deja la lista vacía.</p>
   <datalist id="ptm-equipment"><% PtmEquipment.options.each do |name| %><option value="<%= name %>"></option><% end %></datalist>
   <div data-ptm-form-target="rows"><%= f.fields_for :ptm_events do |event| %><%= render "event", f: event %><% end %></div>
   <template data-ptm-form-target="template"><%= f.fields_for :ptm_events, PtmEvent.new, child_index: "NEW_EVENT" do |event| %><%= render "event", f: event %><% end %></template>

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -1045,6 +1045,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_170000) do
     t.datetime "updated_at", null: false
     t.string "created_by_email"
     t.string "updated_by_email"
+    t.string "stop_type"
     t.index ["ptm_report_id"], name: "index_ptm_events_on_ptm_report_id"
   end
 

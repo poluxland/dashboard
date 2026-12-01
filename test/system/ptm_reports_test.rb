@@ -15,6 +15,7 @@ class PtmReportsTest < ApplicationSystemTestCase
       fill_in "Equipo / fase", with: "Radimat"
       fill_in "Minutos", with: "45"
       fill_in "Falla / detención", with: "Ajuste de sensor"
+      select "Falla no planificada", from: "Tipo de detención"
     end
     click_on "Agregar detención"
     assert_selector "[data-event-row]", count: 2
@@ -29,6 +30,15 @@ class PtmReportsTest < ApplicationSystemTestCase
     assert_selector "canvas", count: 6
     assert_selector "[data-ptm-dashboard-target='error']", visible: false
     assert_equal 1, PtmReport.last.ptm_events.count
+    assert_equal "failure", PtmReport.last.ptm_events.first.stop_type
+    tooltip = page.evaluate_script <<~JS
+      (() => {
+        const chart = window.Chart.getChart(document.querySelector('[data-ptm-dashboard-target="production"]'))
+        const callback = chart.options.plugins.tooltip.callbacks.afterLabel
+        return chart.data.datasets.map(dataset => callback({ dataset, dataIndex: 0 }))
+      })()
+    JS
+    assert_equal [ "1.000 sacos", "125 sacos/h" ], tooltip
     14.times do |index|
       PtmReport.last.ptm_events.create!(equipment: "Equipo #{index}", reason: "Causa #{index}", minutes: index + 1)
     end

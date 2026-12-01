@@ -44,6 +44,6 @@ class PtmReportsController < ApplicationController
 
   def report_params
     params.require(:ptm_report).permit(:date, :shift, :production,
-      ptm_events_attributes: [ :id, :equipment, :reason, :minutes, :equipment_state, :_destroy ])
+      ptm_events_attributes: [ :id, :equipment, :reason, :minutes, :equipment_state, :stop_type, :_destroy ])
   end
 end

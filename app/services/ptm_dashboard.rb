@@ -17,11 +17,29 @@ class PtmDashboard
   def totals(rows = reports)
     known = rows.select { |report| report.production.present? }
     timed = rows.select(&:usable_times?)
-    tons = known.sum(&:production) * 0.025
-    { tons: known.any? ? tons : nil, sacks: known.sum(&:production), rate: known.any? ? tons / (known.size * 8) : nil,
+    sacks = known.sum(&:production) if known.any?
+    tons = sacks&.*(PtmReport::TONS_PER_SACK)
+    hours = known.size * PtmReport::SHIFT_HOURS
+    { tons: tons, sacks: sacks, rate: tons&.fdiv(hours), sack_rate: sacks&.fdiv(hours),
       minutes: rows.sum(&:stopped_minutes), events: rows.sum { |r| r.ptm_events.size },
-      available: timed.any? ? (1 - timed.sum(&:stopped_minutes) / (timed.size * 480.0)) * 100 : nil,
+      available: timed.any? ? (1 - timed.sum(&:stopped_minutes).fdiv(timed.size * PtmReport::SHIFT_MINUTES)) * 100 : nil,
       coverage: timed.size, missing_production: rows.size - known.size }
+  end
+
+  def reliability
+    classified = reports.select do |report|
+      report.production.to_i.positive? && report.usable_times? &&
+        (report.source_key.blank? || report.ptm_events.any?) && report.ptm_events.all? { |event| event.stop_type.present? }
+    end
+    failures = classified.sum { |report| report.ptm_events.count { |event| event.stop_type == "failure" && event.minutes.positive? } }
+    operating_minutes = classified.size * PtmReport::SHIFT_MINUTES - classified.sum(&:stopped_minutes)
+    if failures.positive?
+      operating_hours = operating_minutes.fdiv(60)
+      mtbf = operating_hours / failures
+      estimate = mtbf.positive? ? 100 * Math.exp(-PtmReport::SHIFT_HOURS / mtbf) : 0.0
+    end
+
+    { estimate: estimate, coverage: classified.size, failures: failures }
   end
 
   def pareto(attribute)

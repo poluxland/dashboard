@@ -42,12 +42,15 @@ export default class extends EnvasadoraDashboardController {
     this.drawPareto(this.paretoValue)
   }
 
-  addChart(canvas, labels, datasets, scales) {
+  addChart(canvas, labels, datasets, scales, afterLabel) {
     this.charts.push(new window.Chart(canvas, {
       type: "line", data: { labels, datasets },
       options: { responsive: true, maintainAspectRatio: false, scales,
         interaction: { mode: "index", intersect: false },
-        plugins: { tooltip: { callbacks: { label: context => `${context.dataset.label}: ${this.number(context.parsed.y)}` } } }
+        plugins: { tooltip: { callbacks: {
+          label: context => `${context.dataset.label}: ${this.number(context.parsed.y)}`,
+          ...(afterLabel ? { afterLabel } : {})
+        } } }
       }
     }))
   }
