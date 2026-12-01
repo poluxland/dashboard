@@ -174,7 +174,7 @@ class AprActivitiesTest < ActionDispatch::IntegrationTest
     sign_in_with_google(email: "otro-apr@msindustrial.cl")
     create_activity(title: "Actividad colega Calera", plant: "LCA", **finding_fields)
     colleague = AprActivity.last
-    assert_redirected_to apr_activities_path(date: @date)
+    assert_redirected_to apr_activities_path
     assert_nil colleague.apr_day.closed_at
 
     sign_in_with_google(email: APR_EMAIL)
@@ -197,6 +197,39 @@ class AprActivitiesTest < ActionDispatch::IntegrationTest
     patch follow_up_apr_activity_path(colleague), params: { status: "in_progress" }
     assert_response :not_found
     assert_equal "pending", colleague.reload.follow_up_status
+  end
+
+  test "latest activities span days and paginate 40 records with filters preserved" do
+    apr = DashboardUser.find_by!(email: APR_EMAIL)
+    first_day = AprDay.create!(apr: apr, date: @date, plant: "PTM")
+    second_day = AprDay.create!(apr: apr, date: @date.yesterday, plant: "LCA")
+    fields = activity_fields.except(:date, :plant, :title)
+    records = Array.new(43) do |index|
+      AprActivity.create!(**fields, apr_day: index.even? ? first_day : second_day, title: "Inspección paginada #{index}")
+    end
+
+    get apr_activities_path, params: { q: "paginada" }
+    assert_response :success
+    assert_select "h2", text: "Últimas actividades"
+    assert_select "thead th", text: "Fecha"
+    assert_select "tbody tr", count: 40
+    assert_select "tbody tr:first-child a", text: records.last.title
+    assert_select "tbody tr:last-child a", text: records[3].title
+    assert_select "tbody td", text: "La Calera"
+    assert_select "nav[aria-label='Páginas de actividades'] a", text: "2" do |links|
+      assert_includes links.first["href"], "q=paginada"
+    end
+
+    get apr_activities_path, params: { q: "paginada", page: 2 }
+    assert_response :success
+    assert_select "tbody tr", count: 3
+    assert_select "tbody tr:first-child a", text: records[2].title
+    assert_select "tbody tr:last-child a", text: records.first.title
+
+    get apr_activities_path, params: { date: @date, q: "paginada" }
+    assert_response :success
+    assert_select "tbody tr", count: 22
+    assert_select "tbody td", text: "La Calera", count: 0
   end
 
   private

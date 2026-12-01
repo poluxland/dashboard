@@ -1,8 +1,8 @@
 <%= form_with url: path, method: :get, class: "row g-2 align-items-end mb-4" do %>
-  <% if local_assigns[:daily] %>
+  <% if local_assigns[:show_date] %>
     <div class="col-6 col-md-auto">
       <%= label_tag :date, "Fecha", class: "form-label mb-1" %>
-      <%= date_field_tag :date, @date, max: AprDay.today, class: "form-control", required: true %>
+      <%= date_field_tag :date, @date, max: AprDay.today, class: "form-control" %>
     </div>
   <% else %>
     <div class="col-6 col-md-auto">

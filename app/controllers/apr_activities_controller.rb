@@ -2,16 +2,18 @@ class AprActivitiesController < AprController
   before_action :set_owned_activity, only: %i[edit update follow_up]
 
   def index
-    @date = apr_date(params[:date]) || AprDay.today
+    @date = apr_date(params[:date])
     @plant = params[:plant].presence_in(AprDay::PLANTS.keys)
-    days = AprDay.where(date: @date)
-    days = days.where(plant: @plant) if @plant
-    scope = AprActivity.where(apr_day: days)
-    @my_days = days.merge(owned_days).where(id: scope.select(:apr_day_id)).order(:plant).to_a
-    @reported_days = days.where.not(apr: current_apr).where.not(closed_at: nil).order(:plant, :closed_by_email)
-    @day_minutes = scope.sum(:duration_minutes)
-    @day_count = scope.count
-    @activities = filtered_activities(scope).includes(:apr_day).order(id: :desc)
+    days = @plant ? AprDay.where(plant: @plant) : AprDay.all
+    closing_days = days.where(date: @date || AprDay.today)
+    @my_days = closing_days.merge(owned_days).where(id: AprActivity.select(:apr_day_id)).order(:plant).to_a
+    @reported_days = closing_days.where.not(apr: current_apr).where.not(closed_at: nil).order(:plant, :closed_by_email)
+
+    matching_days = @date ? days.where(date: @date) : days
+    scope = (@date || @plant) ? AprActivity.where(apr_day: matching_days) : AprActivity.all
+    scope = filtered_activities(scope)
+    @total_minutes = scope.sum(:duration_minutes)
+    @pagy, @activities = pagy(scope.includes(:apr_day).order(created_at: :desc, id: :desc), limit: 40, overflow: :last_page)
     @filtered = @filters.any? || @query.present?
   end
 
@@ -45,7 +47,7 @@ class AprActivitiesController < AprController
       destination = if params[:commit_action] == "add_another"
         new_apr_activity_path(date: @date, plant: @plant)
       else
-        apr_activities_path(date: @date)
+        apr_activities_path
       end
       redirect_to destination, notice: "Actividad registrada.", status: :see_other
     else
