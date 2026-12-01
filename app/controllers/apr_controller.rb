@@ -16,12 +16,6 @@ class AprController < ApplicationController
     AprDay.where(apr: current_apr)
   end
 
-  def visible_days
-    return AprDay.all if task_admin?
-
-    owned_days.or(AprDay.where("? = ANY(apr_days.recipients)", current_apr.email))
-  end
-
   def apr_day_owner?(day)
     day.apr_id == current_apr.id
   end

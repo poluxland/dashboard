@@ -2,7 +2,7 @@ class AprDaysController < AprController
   before_action :set_owned_day, only: %i[close send_email]
 
   def show
-    @day = visible_days.find(params[:id])
+    @day = AprDay.find(params[:id])
     @activities = @day.activities.order(:id)
     @recipients = @day.closed_at? ? @day.recipients : @day.recipients_for_close
   end

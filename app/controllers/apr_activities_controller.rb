@@ -3,26 +3,27 @@ class AprActivitiesController < AprController
 
   def index
     @date = apr_date(params[:date]) || AprDay.today
-    @plant = selected_plant
-    @day = owned_days.find_by(date: @date, plant: @plant)
-    @reported_days = visible_days.where(date: @date, plant: @plant)
-      .where.not(apr: current_apr).where.not(closed_at: nil).order(:closed_by_email)
-    scope = AprActivity.where(apr_day: @day)
+    @plant = params[:plant].presence_in(AprDay::PLANTS.keys)
+    days = AprDay.where(date: @date)
+    days = days.where(plant: @plant) if @plant
+    scope = AprActivity.where(apr_day: days)
+    @my_days = days.merge(owned_days).where(id: scope.select(:apr_day_id)).order(:plant).to_a
+    @reported_days = days.where.not(apr: current_apr).where.not(closed_at: nil).order(:plant, :closed_by_email)
     @day_minutes = scope.sum(:duration_minutes)
     @day_count = scope.count
-    @activities = filtered_activities(scope).order(:id)
+    @activities = filtered_activities(scope).includes(:apr_day).order(id: :desc)
     @filtered = @filters.any? || @query.present?
   end
 
   def show
-    @activity = AprActivity.where(apr_day: visible_days).find(params[:id])
+    @activity = AprActivity.find(params[:id])
   end
 
   def follow_ups
     @status = params[:status].presence_in(%w[open pending in_progress closed all]) || "open"
     @plant = params[:plant].presence_in(AprDay::PLANTS.keys)
-    days = @plant ? visible_days.where(plant: @plant) : visible_days
-    scope = AprActivity.where(apr_day: days).follow_ups
+    scope = AprActivity.follow_ups
+    scope = scope.where(apr_day: AprDay.where(plant: @plant)) if @plant
     scope = scope.open_follow_ups if @status == "open"
     scope = scope.where(follow_up_status: @status) unless @status.in?(%w[open all])
     @pagy, @activities = pagy(filtered_activities(scope).includes(:apr_day)
@@ -40,10 +41,11 @@ class AprActivitiesController < AprController
     @activity = AprActivity.new
 
     if save_activity
+      session[:apr_activity_plant] = @plant
       destination = if params[:commit_action] == "add_another"
         new_apr_activity_path(date: @date, plant: @plant)
       else
-        apr_activities_path(date: @date, plant: @plant)
+        apr_activities_path(date: @date)
       end
       redirect_to destination, notice: "Actividad registrada.", status: :see_other
     else

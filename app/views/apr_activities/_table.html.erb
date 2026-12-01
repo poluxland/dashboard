@@ -3,7 +3,8 @@
     <table class="table table-sm table-hover align-middle mb-0">
       <thead class="table-light">
         <tr>
-          <% if local_assigns[:follow_ups] %><th scope="col">Fecha</th><th scope="col">Planta</th><% end %>
+          <% if local_assigns[:follow_ups] %><th scope="col">Fecha</th><% end %>
+          <% if local_assigns[:follow_ups] || local_assigns[:show_plant] %><th scope="col">Planta</th><% end %>
           <th scope="col">Actividad</th><th scope="col">Sector</th><th scope="col">Tipo</th>
           <th scope="col">Tiempo</th><th scope="col">Resultado</th><th scope="col">Gravedad</th>
           <th scope="col">Seguimiento</th><th scope="col">Responsable</th><th scope="col">Compromiso</th>
@@ -15,6 +16,8 @@
           <tr>
             <% if local_assigns[:follow_ups] %>
               <td class="text-nowrap"><%= l(activity.apr_day.date, format: :short) %></td>
+            <% end %>
+            <% if local_assigns[:follow_ups] || local_assigns[:show_plant] %>
               <td><%= AprDay::PLANTS.fetch(activity.apr_day.plant) %></td>
             <% end %>
             <td><%= link_to activity.title, activity, class: "fw-semibold" %></td>

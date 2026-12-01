@@ -108,13 +108,17 @@ class AprActivitiesTest < ActionDispatch::IntegrationTest
     assert_select "td", text: "Cerrado", count: 0
   end
 
-  test "the preview and activity stay private and failed delivery can be retried" do
+  test "colleagues can read activities while the owner can retry a failed closing email" do
     create_activity
     record = AprActivity.last
     day = record.apr_day
     sign_in_with_google(email: "otro-apr@msindustrial.cl")
     get apr_activity_path(record)
-    assert_response :not_found
+    assert_response :success
+    assert_select "a", text: "Editar actividad", count: 0
+    get apr_day_path(day)
+    assert_response :success
+    assert_select "button", text: "Cerrar día y enviar correo", count: 0
     post close_apr_day_path(day)
     assert_response :not_found
     delete logout_path
@@ -136,7 +140,7 @@ class AprActivitiesTest < ActionDispatch::IntegrationTest
     assert day.reload.sent_at?
   end
 
-  test "configured recipients can open the closed report for their plant without gaining editing rights" do
+  test "colleagues and configured recipients can open a day without gaining editing rights" do
     recipient = "revision-vts@msindustrial.cl"
     env_key = "APR_ACTIVITY_REPORT_RECIPIENTS_VTS"
     original = ENV[env_key]
@@ -147,7 +151,7 @@ class AprActivitiesTest < ActionDispatch::IntegrationTest
     day = activity.apr_day
     sign_in_with_google(email: recipient)
     get apr_day_path(day)
-    assert_response :not_found
+    assert_response :success
     sign_in_with_google(email: APR_EMAIL)
     post close_apr_day_path(day)
     assert_equal [ APR_EMAIL, recipient ], day.reload.recipients
@@ -162,6 +166,37 @@ class AprActivitiesTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   ensure
     ENV[env_key] = original
+  end
+
+  test "the register shows colleagues' open activities from every plant by default" do
+    create_activity(title: "Actividad propia PTM", **finding_fields)
+    own = AprActivity.last
+    sign_in_with_google(email: "otro-apr@msindustrial.cl")
+    create_activity(title: "Actividad colega Calera", plant: "LCA", **finding_fields)
+    colleague = AprActivity.last
+    assert_redirected_to apr_activities_path(date: @date)
+    assert_nil colleague.apr_day.closed_at
+
+    sign_in_with_google(email: APR_EMAIL)
+    get apr_activities_path(date: @date)
+    assert_response :success
+    assert_select "a[href=?]", apr_activity_path(own), text: own.title
+    assert_select "a[href=?]", apr_activity_path(colleague), text: colleague.title
+    assert_select "td", text: "La Calera"
+    assert_select "a[href=?]", apr_day_path(own.apr_day), text: "Revisar mi cierre · Puerto Montt"
+    assert_select "a[href=?]", apr_day_path(colleague.apr_day), count: 0
+
+    get apr_activities_path(date: @date, plant: "LCA", q: "colega")
+    assert_response :success
+    assert_select "a[href=?]", apr_activity_path(own), count: 0
+    assert_select "a[href=?]", apr_activity_path(colleague), text: colleague.title
+
+    get follow_ups_apr_activities_path(plant: "LCA")
+    assert_response :success
+    assert_select "a[href=?]", apr_activity_path(colleague), text: colleague.title
+    patch follow_up_apr_activity_path(colleague), params: { status: "in_progress" }
+    assert_response :not_found
+    assert_equal "pending", colleague.reload.follow_up_status
   end
 
   private
