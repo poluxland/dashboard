@@ -25,7 +25,7 @@
       <div class="card card-body h-100" id="ptm-reliability">
         <div class="small">Confiabilidad</div>
         <div class="h4 mb-1"><%= dashboard_number(reliability[:percentage], suffix: "%") %></div>
-        <p class="small text-body-secondary mb-1">Horas de operación ÷ (horas de operación − horas de falla) × 100</p>
+        <p class="small text-body-secondary mb-1">Horas de operación ÷ (horas de operación + horas de falla) × 100</p>
         <div class="small text-body-secondary">
           <% if reliability[:coverage].zero? %>
             Sin turnos con producción y detenciones clasificadas.
@@ -61,7 +61,7 @@
     <ul class="mt-3">
       <li>Toneladas = sacos × 0,025. El rendimiento usa 8 horas por turno con producción informada.</li>
       <li>Tiempo sin detenciones registradas = (480 − minutos registrados) / 480. Incluye las detenciones operacionales. Usa turnos con tiempos utilizables.</li>
-      <li>Confiabilidad = horas de operación ÷ (horas de operación − horas de falla) × 100. Las horas de operación se obtienen restando todas las detenciones registradas al tiempo de turno. Las horas de falla suman solo las detenciones clasificadas como fallas no planificadas. Se consideran turnos con producción positiva, tiempos utilizables y detenciones clasificadas.</li>
+      <li>Confiabilidad = horas de operación ÷ (horas de operación + horas de falla) × 100. Las horas de operación se obtienen restando todas las detenciones registradas al tiempo de turno. Las horas de falla suman solo las detenciones clasificadas como fallas no planificadas. Se consideran turnos con producción positiva, tiempos utilizables y detenciones clasificadas.</li>
       <li>Los tiempos declarados no permiten identificar superposiciones. Los paretos muestran las 12 categorías con más minutos del período por equipo o causa. El porcentaje acumulado se calcula sobre todas las categorías.</li>
       <li>Las producciones ambiguas se conservan en el original para su revisión. La producción vacía indica que falta el dato.</li>
     </ul>
