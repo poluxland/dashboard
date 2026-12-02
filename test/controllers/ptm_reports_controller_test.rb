@@ -29,7 +29,8 @@ class PtmReportsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "td", text: "Mantenimiento", count: 0
     assert_select ".card-body .small", text: "3.000 sacos"
-    assert_select ".card-body .small", text: "375 sacos/h"
+    assert_select "#ptm-rate .small", text: "428,6 sacos/h"
+    assert_select "#ptm-rate a[aria-current=true]", text: "-F -O"
     assert_select "td .small", text: "3.000 sacos"
     assert_select "#ptm-availability .h4", text: "87,5%"
     assert_select "#ptm-availability p.small", text: "(Total − paro) ÷ total × 100"
@@ -37,6 +38,42 @@ class PtmReportsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#ptm-reliability p.small", text: "h operación ÷ (h operación + h falla) × 100"
     get edit_ptm_report_path(PtmReport.last)
     assert_response :success
+  end
+
+  test "hourly rate changes both units and the daily chart while keeping selected dates" do
+    sign_in_with_google
+    date = Date.current.iso8601
+    PtmReport.create!(date: date, shift: "TM", author_email: "prueba", production: 3600,
+      ptm_events_attributes: [
+        { equipment: "Radimat", minutes: 60, stop_type: "failure" },
+        { equipment: "Mantenimiento", minutes: 30, stop_type: "other" },
+        { equipment: "Otro", minutes: 30 }
+      ])
+
+    { "running" => [ "-F -O", 600, "15 ton/h" ],
+      "operational" => [ "+O -F", 3600.fdiv(6.5), "13,8 ton/h" ],
+      "full_shift" => [ "+O +F", 450, "11,3 ton/h" ] }.each do |mode, (label, rate, tons)|
+      get ptm_reports_path, params: { from: date, to: date, rate: mode }
+      assert_response :success
+      assert_select "#ptm-rate a[aria-current=true]", text: label
+      assert_select "#ptm-rate .h4", text: tons
+      assert_select "#ptm-rate a[href=?]", ptm_reports_path(from: date, to: date, rate: "running")
+      assert_select "[data-ptm-dashboard-charts-value]" do |nodes|
+        data = JSON.parse(nodes.first["data-ptm-dashboard-charts-value"])
+        assert_in_delta rate, data.fetch("days").first.fetch("sack_rate"), 0.001
+      end
+    end
+  end
+
+  test "hourly rate is undefined when all shifts with usable times have zero running hours" do
+    PtmReport.create!(date: Date.current, shift: "TM", author_email: "prueba", production: 0,
+      ptm_events_attributes: [ { equipment: "Radimat", minutes: 480, stop_type: "failure" } ])
+    PtmReport.create!(date: Date.current, shift: "TT", author_email: "prueba", production: 1000,
+      source_key: "incomplete", ptm_events_attributes: [ { equipment: "Radimat", stop_type: "failure" } ])
+
+    assert_nil PtmDashboard.new("all").totals[:sack_rate]
+    assert_nil PtmDashboard.new("all", rate_mode: "operational").totals[:sack_rate]
+    assert_equal 62.5, PtmDashboard.new("all", rate_mode: "full_shift").totals[:sack_rate]
   end
 
   test "reliability only uses producing shifts with classified stops and usable durations" do

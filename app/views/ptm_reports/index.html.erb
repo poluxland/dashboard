@@ -8,19 +8,35 @@
   <p class="small text-body-secondary"><%= l @dashboard.from %> al <%= l @dashboard.to %>.<% unless @date_range.requested? %> Los períodos se basan en la última fecha con datos hasta hoy.<% end %></p>
   <% totals = @dashboard.totals %>
   <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-3 mb-4">
-    <% [
-      ["Producción", totals[:tons], " t", totals[:sacks], " sacos"],
-      ["Rendimiento por hora de turno", totals[:rate], " ton/h", totals[:sack_rate], " sacos/h"],
-      ["Detenciones registradas", totals[:minutes], " min"]
-    ].each do |label, value, unit, secondary, secondary_unit| %>
-      <div class="col">
-        <div class="card card-body h-100">
-          <div class="small"><%= label %></div>
-          <div class="h4 mb-1"><%= dashboard_number(value, suffix: unit) %></div>
-          <% if secondary %><div class="small text-body-secondary"><%= dashboard_number(secondary, suffix: secondary_unit) %></div><% end %>
-        </div>
+    <div class="col">
+      <div class="card card-body h-100">
+        <div class="small">Producción</div>
+        <div class="h4 mb-1"><%= dashboard_number(totals[:tons], suffix: " t") %></div>
+        <% if totals[:sacks] %><div class="small text-body-secondary"><%= dashboard_number(totals[:sacks], suffix: " sacos") %></div><% end %>
       </div>
-    <% end %>
+    </div>
+    <div class="col">
+      <div class="card card-body h-100" id="ptm-rate">
+        <div class="small">Rendimiento por hora de turno</div>
+        <div class="h4 mb-1"><%= dashboard_number(totals[:rate], suffix: " ton/h") %></div>
+        <% if totals[:sack_rate] %><div class="small text-body-secondary"><%= dashboard_number(totals[:sack_rate], suffix: " sacos/h") %></div><% end %>
+        <nav class="d-flex flex-wrap gap-1 mt-2" aria-label="Base de cálculo del rendimiento">
+          <% PtmDashboard::RATE_MODES.each do |key, mode| %>
+            <% selected = @dashboard.rate_mode == key %>
+            <%= link_to mode[:label], ptm_reports_path(@date_range.query.merge(period: @dashboard.period, rate: key)),
+                        class: class_names("btn btn-sm text-nowrap px-2 py-0", selected ? "btn-primary" : "btn-outline-primary"),
+                        title: mode[:description], aria: { current: ("true" if selected), label: "#{mode[:label]} · #{mode[:description]}" } %>
+          <% end %>
+        </nav>
+        <p class="small text-body-secondary mt-1 mb-0"><%= PtmDashboard::RATE_MODES.fetch(@dashboard.rate_mode)[:description] %></p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card card-body h-100">
+        <div class="small">Detenciones registradas</div>
+        <div class="h4 mb-1"><%= dashboard_number(totals[:minutes], suffix: " min") %></div>
+      </div>
+    </div>
     <div class="col">
       <div class="card card-body h-100" id="ptm-availability">
         <div class="small">Disponibilidad</div>
@@ -57,7 +73,7 @@
   <details class="card card-body mt-3">
     <summary>Fórmulas y alcance</summary>
     <ul class="mt-3">
-      <li>Toneladas = sacos × 0,025. El rendimiento usa 8 horas por turno con producción informada.</li>
+      <li>Toneladas = sacos × 0,025. El rendimiento divide la producción por las horas de los mismos turnos. −F −O descuenta todos los paros registrados. +O −F incluye los paros operacionales o programados y descuenta las fallas y los paros sin clasificar. +O +F usa las 8 horas completas del turno. Los dos modos que descuentan paros requieren tiempos utilizables.</li>
       <li>Disponibilidad = (tiempo total − tiempo de paro) ÷ tiempo total × 100. El tiempo total suma 480 minutos por turno con tiempos utilizables. El tiempo de paro incluye las fallas y las detenciones operacionales o programadas de esos turnos.</li>
       <li>Confiabilidad = horas de operación ÷ (horas de operación + horas de falla) × 100. Las horas de operación se obtienen restando todas las detenciones registradas al tiempo de turno. Las horas de falla suman solo las detenciones clasificadas como fallas no planificadas. Se consideran turnos con producción positiva, tiempos utilizables y detenciones clasificadas.</li>
       <li>Los tiempos declarados no permiten identificar superposiciones. Los paretos muestran las 12 categorías con más minutos del período por equipo o causa. El porcentaje acumulado se calcula sobre todas las categorías.</li>

@@ -38,7 +38,12 @@ class PtmReportsTest < ApplicationSystemTestCase
         return chart.data.datasets.map(dataset => callback({ dataset, dataIndex: 0 }))
       })()
     JS
-    assert_equal [ "1.000 sacos", "125 sacos/h" ], tooltip
+    assert_equal [ "1.000 sacos", "137,9 sacos/h" ], tooltip
+    within "#ptm-rate" do
+      find("a", text: "+O +F").click
+      assert_text "125 sacos/h"
+      assert_selector "a[aria-current=true]", text: "+O +F"
+    end
     14.times do |index|
       PtmReport.last.ptm_events.create!(equipment: "Equipo #{index}", reason: "Causa #{index}", minutes: index + 1)
     end

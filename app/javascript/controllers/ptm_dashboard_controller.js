@@ -14,7 +14,7 @@ export default class extends HaverDashboardController {
     }
     this.addChart(this.productionTarget, labels, [
       series("Producción (t)", days, "tons", "#93c5fd", { type: "bar", yAxisID: "tons" }),
-      series("Rendimiento (ton/h de turno)", days, "rate", "#2563eb", { yAxisID: "rate" })
+      series("Rendimiento (ton/h)", days, "rate", "#2563eb", { yAxisID: "rate" })
     ], { tons: { beginAtZero: true }, rate: { beginAtZero: true, position: "right", grid: { drawOnChartArea: false } } }, sacksTooltip(days))
     this.addChart(this.stopsTarget, labels, [series("Detenciones (min)", days, "minutes", "#f59e0b", { type: "bar" })], { y: { beginAtZero: true } })
     this.addChart(this.shiftsTarget, shifts.map(row => row.shift), [series("Producción (t)", shifts, "tons", "#2563eb", { type: "bar" })], { y: { beginAtZero: true } }, sacksTooltip(shifts))

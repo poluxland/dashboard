@@ -64,7 +64,8 @@ class PtmHistoryImporterTest < ActiveSupport::TestCase
     report.save!
     totals = PtmDashboard.new("all").totals
     assert_equal 25, totals[:tons]
-    assert_equal 3.125, totals[:rate]
+    assert_in_delta 25.fdiv(7), totals[:rate], 0.001
+    assert_equal 3.125, PtmDashboard.new("all", rate_mode: "full_shift").totals[:rate]
     assert_equal 87.5, totals[:available]
   end
 end

@@ -1,9 +1,15 @@
 class PtmDashboard
   PERIODS = { "previous" => "Mes anterior", "7" => "Últimos 7 días", "30" => "Últimos 30 días", "month" => "Mes actual", "all" => "Todo" }.freeze
-  attr_reader :period, :from, :to, :reports
+  RATE_MODES = {
+    "running" => { label: "-F -O", description: "Solo tiempo en marcha" },
+    "operational" => { label: "+O -F", description: "Incluye paros operacionales o programados" },
+    "full_shift" => { label: "+O +F", description: "Incluye todos los paros" }
+  }.freeze
+  attr_reader :period, :from, :to, :reports, :rate_mode
 
-  def initialize(period = nil, date_range: nil)
+  def initialize(period = nil, date_range: nil, rate_mode: nil)
     @date_range = date_range
+    @rate_mode = RATE_MODES.key?(rate_mode) ? rate_mode : "running"
     @period = PERIODS.key?(period) ? period : "previous" unless date_range
     latest = PtmReport.where("date <= ?", Date.current).maximum(:date) || Date.current
     @from, @to = case @period
@@ -21,10 +27,10 @@ class PtmDashboard
     timed = rows.select(&:usable_times?)
     sacks = known.sum(&:production) if known.any?
     tons = sacks&.*(PtmReport::TONS_PER_SACK)
-    hours = known.size * PtmReport::SHIFT_HOURS
+    sack_rate = sacks_per_hour(sacks, known.size, timed)
     total_minutes = timed.size * PtmReport::SHIFT_MINUTES
     available = (total_minutes - timed.sum(&:stopped_minutes)).fdiv(total_minutes) * 100 if total_minutes.positive?
-    { tons: tons, sacks: sacks, rate: tons&.fdiv(hours), sack_rate: sacks&.fdiv(hours),
+    { tons: tons, sacks: sacks, rate: sack_rate&.*(PtmReport::TONS_PER_SACK), sack_rate: sack_rate,
       minutes: rows.sum(&:stopped_minutes), events: rows.sum { |r| r.ptm_events.size },
       available: available,
       coverage: timed.size, missing_production: rows.size - known.size }
@@ -66,5 +72,23 @@ class PtmDashboard
     days = reports.group_by(&:date).sort.map { |date, rows| totals(rows).merge(date: date.iso8601) }
     shifts = PtmReport::SHIFTS.keys.map { |shift| totals(reports.select { |r| r.shift == shift }).merge(shift: shift) }
     { days: days, shifts: shifts, equipment: pareto(:equipment), causes: pareto(:reason) }
+  end
+
+  private
+
+  def sacks_per_hour(sacks, shift_count, timed)
+    return unless sacks
+    return sacks.fdiv(shift_count * PtmReport::SHIFT_HOURS) if rate_mode == "full_shift"
+
+    shifts_with_production = timed.select { |report| report.production.present? }
+    stopped = shifts_with_production.sum do |report|
+      if rate_mode == "operational"
+        report.ptm_events.reject { |event| event.stop_type == "other" }.sum { |event| event.minutes.to_d }
+      else
+        report.stopped_minutes
+      end
+    end
+    minutes = shifts_with_production.size * PtmReport::SHIFT_MINUTES - stopped
+    shifts_with_production.sum(&:production).fdiv(minutes.fdiv(60)) if minutes.positive?
   end
 end

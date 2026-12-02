@@ -4,7 +4,7 @@ class PtmReportsController < ApplicationController
 
   def index
     @date_range = date_range_filter
-    @dashboard = PtmDashboard.new(params[:period], date_range: @date_range.range) unless @date_range.error
+    @dashboard = PtmDashboard.new(params[:period], date_range: @date_range.range, rate_mode: params[:rate]) unless @date_range.error
   end
 
   def new
