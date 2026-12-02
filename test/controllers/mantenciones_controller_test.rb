@@ -375,6 +375,38 @@ class MantencionesControllerTest < ActionDispatch::IntegrationTest
     assert_select "#mantencionesEspecialidadChartCard .chart-data li", text: "Mecánico: 1"
   end
 
+  test "muestra las cinco últimas por planificación y enlaza cada listado completo" do
+    categories = { "Plan" => "Planificadas", "Adicional" => "Adicionales", "Reprogramado" => "Reprogramadas" }
+    categories.each_key do |planning|
+      6.times do |index|
+        Mantencion.create!(fecha: Date.new(2026, 11, 1) + index, especialidad: "Eléctrico",
+          actividad: "#{planning} #{index}", planificacion: planning)
+      end
+    end
+    Mantencion.create!(fecha: "2026-11-07", especialidad: "Mecánico", actividad: "Otra especialidad", planificacion: "Plan")
+
+    get graficos_mantenciones_url, params: { especialidad: "electrica", from: "2026-11-01", to: "2026-11-10" }
+    assert_response :success
+    categories.each do |planning, label|
+      assert_select "section[aria-label=?]", label do
+        assert_select "tbody tr", count: 5
+        assert_select "tbody a" do |links|
+          assert_equal 5.downto(1).map { |index| "#{planning} #{index}" }, links.map(&:text)
+        end
+        assert_select "a[href=?]", mantenciones_path(planificacion: planning), text: "Ver todas las #{label.downcase}"
+      end
+    end
+
+    get mantenciones_path(planificacion: "Reprogramado")
+    assert_response :success
+    assert_select "tbody tr", count: 6
+
+    delete logout_path
+    get graficos_mantenciones_url
+    assert_response :success
+    assert_select "#recent-maintenance-title", count: 0
+  end
+
   test "mantiene el período elegido al pasar de gráficos al historial y su Excel" do
     included = Mantencion.create!(fecha: "2026-12-31", area: "P513", especialidad: "Eléctrico", actividad: "Dentro del período")
     excluded = Mantencion.create!(fecha: "2027-01-03", area: "P513", especialidad: "Eléctrico", actividad: "Fuera del período")

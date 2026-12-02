@@ -82,7 +82,14 @@ class MantencionesController < ApplicationController
   end
 
   def graficos
-    build_chart_data(report_scope.to_a)
+    records = report_scope.to_a
+    build_chart_data(records)
+    if signed_in?
+      @recent_by_planning = records.select(&:fecha)
+        .sort_by { |record| [ record.fecha, record.created_at, record.id ] }
+        .reverse.group_by(&:planificacion)
+        .transform_values { |group| group.first(5) }
+    end
   end
 
   def area

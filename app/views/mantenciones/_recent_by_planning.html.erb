@@ -1,0 +1,48 @@
+<section class="mt-4" aria-labelledby="recent-maintenance-title">
+  <h2 class="h5 fw-bold mb-3" id="recent-maintenance-title">Últimas mantenciones por planificación</h2>
+  <div class="row row-cols-1 row-cols-xl-3 g-3">
+    <% { "Plan" => "planificadas", "Adicional" => "adicionales", "Reprogramado" => "reprogramadas" }.each do |planning, label| %>
+      <% records = @recent_by_planning.fetch(planning, []) %>
+      <div class="col">
+        <section class="card border-0 shadow-sm rounded-4 h-100" aria-label="<%= label.capitalize %>">
+          <div class="card-body pb-0">
+            <h3 class="h6 fw-bold"><%= label.capitalize %></h3>
+          </div>
+          <% if records.any? %>
+            <div class="table-responsive">
+              <table class="table table-sm table-hover align-middle small mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th scope="col" class="ps-3">Fecha</th>
+                    <th scope="col">Actividad</th>
+                    <th scope="col" class="text-end pe-3">Avance</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% records.each do |record| %>
+                    <tr>
+                      <td class="ps-3 text-nowrap"><%= record.fecha.strftime("%d-%m-%Y") %></td>
+                      <td class="text-break">
+                        <%= link_to truncate(record.actividad, length: 88), mantencion_path(record), title: record.actividad, class: "link-dark fw-semibold" %>
+                        <% location = [record.area.presence, record.codigo.presence].compact.join(" · ") %>
+                        <% if location.present? %><div class="text-body-secondary"><%= location %></div><% end %>
+                      </td>
+                      <td class="pe-3 text-end text-nowrap">
+                        <%= record.estado.nil? ? "—" : number_to_percentage(record.estado, precision: 2, strip_insignificant_zeros: true) %>
+                      </td>
+                    </tr>
+                  <% end %>
+                </tbody>
+              </table>
+            </div>
+          <% else %>
+            <p class="px-3 mt-2 mb-0 small text-body-secondary">Sin mantenciones en esta categoría.</p>
+          <% end %>
+          <div class="card-body mt-auto">
+            <%= link_to "Ver todas las #{label}", mantenciones_path(planificacion: planning), class: "btn btn-sm btn-outline-primary" %>
+          </div>
+        </section>
+      </div>
+    <% end %>
+  </div>
+</section>
