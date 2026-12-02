@@ -1,5 +1,6 @@
 class PtmDashboard
   PERIODS = { "previous" => "Mes anterior", "7" => "Últimos 7 días", "30" => "Últimos 30 días", "month" => "Mes actual", "all" => "Todo" }.freeze
+  DEFAULT_RATE_MODE = "running"
   RATE_MODES = {
     "running" => { label: "-F -O", description: "Solo tiempo en marcha" },
     "operational" => { label: "+O -F", description: "Incluye paros operacionales o programados" },
@@ -9,7 +10,7 @@ class PtmDashboard
 
   def initialize(period = nil, date_range: nil, rate_mode: nil)
     @date_range = date_range
-    @rate_mode = RATE_MODES.key?(rate_mode) ? rate_mode : "running"
+    @rate_mode = RATE_MODES.key?(rate_mode) ? rate_mode : DEFAULT_RATE_MODE
     @period = PERIODS.key?(period) ? period : "previous" unless date_range
     latest = PtmReport.where("date <= ?", Date.current).maximum(:date) || Date.current
     @from, @to = case @period
@@ -22,18 +23,28 @@ class PtmDashboard
     @reports = PtmReport.includes(:ptm_events).where(date: @from..@to).where("date <= ?", Date.current).order(date: :desc, shift: :asc).to_a
   end
 
-  def totals(rows = reports)
+  def totals(rows = reports, rate_mode: self.rate_mode)
     known = rows.select { |report| report.production.present? }
     timed = rows.select(&:usable_times?)
     sacks = known.sum(&:production) if known.any?
     tons = sacks&.*(PtmReport::TONS_PER_SACK)
-    sack_rate = sacks_per_hour(sacks, known.size, timed)
+    sack_rate = sacks_per_hour(sacks, known.size, timed, rate_mode)
     total_minutes = timed.size * PtmReport::SHIFT_MINUTES
     available = (total_minutes - timed.sum(&:stopped_minutes)).fdiv(total_minutes) * 100 if total_minutes.positive?
     { tons: tons, sacks: sacks, rate: sack_rate&.*(PtmReport::TONS_PER_SACK), sack_rate: sack_rate,
       minutes: rows.sum(&:stopped_minutes), events: rows.sum { |r| r.ptm_events.size },
       available: available,
       coverage: timed.size, missing_production: rows.size - known.size }
+  end
+
+  def rates
+    known = reports.select { |report| report.production.present? }
+    sacks = known.sum(&:production) if known.any?
+    timed = known.select(&:usable_times?)
+    RATE_MODES.keys.index_with do |mode|
+      sack_rate = sacks_per_hour(sacks, known.size, timed, mode)
+      { rate: sack_rate&.*(PtmReport::TONS_PER_SACK), sack_rate: sack_rate }
+    end
   end
 
   def reliability
@@ -69,20 +80,24 @@ class PtmDashboard
   end
 
   def charts
-    days = reports.group_by(&:date).sort.map { |date, rows| totals(rows).merge(date: date.iso8601) }
-    shifts = PtmReport::SHIFTS.keys.map { |shift| totals(reports.select { |r| r.shift == shift }).merge(shift: shift) }
+    days = reports.group_by(&:date).sort.map do |date, rows|
+      totals(rows, rate_mode: DEFAULT_RATE_MODE).merge(date: date.iso8601)
+    end
+    shifts = PtmReport::SHIFTS.keys.map do |shift|
+      totals(reports.select { |r| r.shift == shift }, rate_mode: DEFAULT_RATE_MODE).merge(shift: shift)
+    end
     { days: days, shifts: shifts, equipment: pareto(:equipment), causes: pareto(:reason) }
   end
 
   private
 
-  def sacks_per_hour(sacks, shift_count, timed)
+  def sacks_per_hour(sacks, shift_count, timed, mode)
     return unless sacks
-    return sacks.fdiv(shift_count * PtmReport::SHIFT_HOURS) if rate_mode == "full_shift"
+    return sacks.fdiv(shift_count * PtmReport::SHIFT_HOURS) if mode == "full_shift"
 
     shifts_with_production = timed.select { |report| report.production.present? }
     stopped = shifts_with_production.sum do |report|
-      if rate_mode == "operational"
+      if mode == "operational"
         report.ptm_events.reject { |event| event.stop_type == "other" }.sum { |event| event.minutes.to_d }
       else
         report.stopped_minutes

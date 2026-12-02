@@ -30,7 +30,7 @@ class PtmReportsControllerTest < ActionDispatch::IntegrationTest
     assert_select "td", text: "Mantenimiento", count: 0
     assert_select ".card-body .small", text: "3.000 sacos"
     assert_select "#ptm-rate .small", text: "428,6 sacos/h"
-    assert_select "#ptm-rate a[aria-current=true]", text: "-F -O"
+    assert_select "#ptm-rate button[aria-pressed=true]", text: "-F -O"
     assert_select "td .small", text: "3.000 sacos"
     assert_select "#ptm-availability .h4", text: "87,5%"
     assert_select "#ptm-availability p.small", text: "(Total − paro) ÷ total × 100"
@@ -40,7 +40,7 @@ class PtmReportsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
-  test "hourly rate changes both units and the daily chart while keeping selected dates" do
+  test "the card includes all rate modes for the current period while the chart uses running hours" do
     sign_in_with_google
     date = Date.current.iso8601
     PtmReport.create!(date: date, shift: "TM", author_email: "prueba", production: 3600,
@@ -50,18 +50,16 @@ class PtmReportsControllerTest < ActionDispatch::IntegrationTest
         { equipment: "Otro", minutes: 30 }
       ])
 
-    { "running" => [ "-F -O", 600, "15 ton/h" ],
-      "operational" => [ "+O -F", 3600.fdiv(6.5), "13,8 ton/h" ],
-      "full_shift" => [ "+O +F", 450, "11,3 ton/h" ] }.each do |mode, (label, rate, tons)|
-      get ptm_reports_path, params: { from: date, to: date, rate: mode }
-      assert_response :success
-      assert_select "#ptm-rate a[aria-current=true]", text: label
-      assert_select "#ptm-rate .h4", text: tons
-      assert_select "#ptm-rate a[href=?]", ptm_reports_path(from: date, to: date, rate: "running")
-      assert_select "[data-ptm-dashboard-charts-value]" do |nodes|
-        data = JSON.parse(nodes.first["data-ptm-dashboard-charts-value"])
-        assert_in_delta rate, data.fetch("days").first.fetch("sack_rate"), 0.001
-      end
+    get ptm_reports_path, params: { from: date, to: date, rate: "full_shift" }
+    assert_response :success
+    assert_select "#ptm-rate button[aria-pressed=true]", text: "+O +F"
+    assert_select "#ptm-rate .h4", text: "11,3 ton/h"
+    assert_select "#ptm-rate button[data-tons='15 ton/h'][data-sacks='600 sacos/h']", text: "-F -O"
+    assert_select "#ptm-rate button[data-tons='13,8 ton/h'][data-sacks='553,8 sacos/h']", text: "+O -F"
+    assert_select "#ptm-rate button[data-tons='11,3 ton/h'][data-sacks='450 sacos/h']", text: "+O +F"
+    assert_select "[data-ptm-dashboard-charts-value]" do |nodes|
+      data = JSON.parse(nodes.first["data-ptm-dashboard-charts-value"])
+      assert_equal 600, data.fetch("days").first.fetch("sack_rate")
     end
   end
 

@@ -39,11 +39,17 @@ class PtmReportsTest < ApplicationSystemTestCase
       })()
     JS
     assert_equal [ "1.000 sacos", "137,9 sacos/h" ], tooltip
+    original_url = current_url
+    page.execute_script('window.originalPtmChart = window.Chart.getChart(document.querySelector("[data-ptm-dashboard-target=production]"))')
     within "#ptm-rate" do
-      find("a", text: "+O +F").click
+      find("button", text: "+O +F").click
       assert_text "125 sacos/h"
-      assert_selector "a[aria-current=true]", text: "+O +F"
+      assert_selector "button[aria-pressed=true]", text: "+O +F"
+      find("button", text: "-F -O").click
+      assert_text "137,9 sacos/h"
     end
+    assert_equal original_url, current_url
+    assert page.evaluate_script('window.originalPtmChart === window.Chart.getChart(document.querySelector("[data-ptm-dashboard-target=production]"))')
     14.times do |index|
       PtmReport.last.ptm_events.create!(equipment: "Equipo #{index}", reason: "Causa #{index}", minutes: index + 1)
     end

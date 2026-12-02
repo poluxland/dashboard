@@ -16,19 +16,27 @@
       </div>
     </div>
     <div class="col">
-      <div class="card card-body h-100" id="ptm-rate">
+      <% rates = @dashboard.rates %>
+      <div class="card card-body h-100" id="ptm-rate" data-controller="ptm-rate">
         <div class="small">Rendimiento por hora de turno</div>
-        <div class="h4 mb-1"><%= dashboard_number(totals[:rate], suffix: " ton/h") %></div>
-        <% if totals[:sack_rate] %><div class="small text-body-secondary"><%= dashboard_number(totals[:sack_rate], suffix: " sacos/h") %></div><% end %>
-        <nav class="d-flex flex-wrap gap-1 mt-2" aria-label="Base de cálculo del rendimiento">
+        <div aria-live="polite" aria-atomic="true">
+          <div class="h4 mb-1" data-ptm-rate-target="tons"><%= dashboard_number(totals[:rate], suffix: " ton/h") %></div>
+          <%= tag.div class: "small text-body-secondary", hidden: totals[:sack_rate].nil?, data: { ptm_rate_target: "sacks" } do %>
+            <%= dashboard_number(totals[:sack_rate], suffix: " sacos/h") if totals[:sack_rate] %>
+          <% end %>
+        </div>
+        <div class="d-flex flex-wrap gap-1 mt-2" role="group" aria-label="Base de cálculo del rendimiento">
           <% PtmDashboard::RATE_MODES.each do |key, mode| %>
             <% selected = @dashboard.rate_mode == key %>
-            <%= link_to mode[:label], ptm_reports_path(@date_range.query.merge(period: @dashboard.period, rate: key)),
-                        class: class_names("btn btn-sm text-nowrap px-2 py-0", selected ? "btn-primary" : "btn-outline-primary"),
-                        title: mode[:description], aria: { current: ("true" if selected), label: "#{mode[:label]} · #{mode[:description]}" } %>
+            <% rate = rates.fetch(key) %>
+            <%= tag.button mode[:label], type: "button",
+                           class: class_names("btn btn-sm text-nowrap px-2 py-0", selected ? "btn-primary" : "btn-outline-primary"),
+                           title: mode[:description], aria: { pressed: selected.to_s, label: "#{mode[:label]} · #{mode[:description]}" },
+                           data: { action: "ptm-rate#select", ptm_rate_target: "button", tons: dashboard_number(rate[:rate], suffix: " ton/h"),
+                                   sacks: (dashboard_number(rate[:sack_rate], suffix: " sacos/h") if rate[:sack_rate]), description: mode[:description] } %>
           <% end %>
-        </nav>
-        <p class="small text-body-secondary mt-1 mb-0"><%= PtmDashboard::RATE_MODES.fetch(@dashboard.rate_mode)[:description] %></p>
+        </div>
+        <p class="small text-body-secondary mt-1 mb-0" data-ptm-rate-target="description"><%= PtmDashboard::RATE_MODES.fetch(@dashboard.rate_mode)[:description] %></p>
       </div>
     </div>
     <div class="col">
