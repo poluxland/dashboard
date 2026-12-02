@@ -9,8 +9,9 @@
     <%= link_to "Registrar contingencia", new_ptm_contingency_report_path, class: "btn btn-light" %>
   </header>
 
+  <%= render "shared/date_range_filter", path: ptm_contingency_reports_path, range: @date_range %>
   <% if @reports.empty? %>
-    <p class="text-body-secondary">Todavía no hay contingencias registradas.</p>
+    <p class="text-body-secondary"><%= @date_range.requested? ? "No hay contingencias en el período seleccionado." : "Todavía no hay contingencias registradas." %></p>
   <% else %>
     <div class="card border-0 shadow-sm rounded-4">
       <div class="card-body">

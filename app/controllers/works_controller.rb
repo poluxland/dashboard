@@ -3,7 +3,9 @@ class WorksController < ApplicationController
 
   # GET /works or /works.json
   def index
+    @date_range = date_range_filter
     @works = Work.with_attached_fotos.with_attached_fotos_antes.with_attached_fotos_despues.order(fecha: :desc, id: :desc)
+    @works = @date_range.apply(@works, :fecha)
     @works = @works.includes(inspections: { items: { fotos_attachments: :blob } })
     if WorkInspection::CATALOG.key?(params[:inspection_type])
       @works = @works.where(id: WorkInspection.where(template_key: params[:inspection_type], enabled: true).select(:work_id))

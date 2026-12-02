@@ -85,17 +85,17 @@
           </ul>
         </li>
 
-        <!-- Inspecciones -->
+        <!-- Links -->
         <li class="nav-item dropdown">
           <a class="nav-link dropdown-toggle"
              href="#"
-             id="inspeccionesDropdown"
+             id="linksDropdown"
              role="button"
              data-bs-toggle="dropdown"
              aria-expanded="false">
-            Inspecciones
+            Links
           </a>
-          <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="inspeccionesDropdown">
+          <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="linksDropdown">
             <li>
               <%= link_to "Lanzas",
                           "https://docs.google.com/forms/d/e/1FAIpQLScX-XYIzXGcVZ29GIpBoBQZwpA3F-RJfDbiX5sENyzRVFP3hA/viewform",
@@ -147,6 +147,12 @@
             <li>
               <%= link_to "RRHH PTM",
                           "https://docs.google.com/spreadsheets/d/199n6dbyVEq9PKPEa0cdR4zPz69F_BJ2sHLend8D_nVU/edit?gid=652843010#gid=652843010",
+                          class: "dropdown-item",
+                          data: { turbo: false } %>
+            </li>
+            <li>
+              <%= link_to "HE PTM",
+                          "https://docs.google.com/spreadsheets/d/1hGM09azLLb75NZxc7GA_oh8Y3Yfl5K5XUnJs4eRuUUg/edit?gid=1678879327#gid=1678879327",
                           class: "dropdown-item",
                           data: { turbo: false } %>
             </li>

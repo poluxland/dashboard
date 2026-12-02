@@ -375,6 +375,23 @@ class MantencionesControllerTest < ActionDispatch::IntegrationTest
     assert_select "#mantencionesEspecialidadChartCard .chart-data li", text: "Mecánico: 1"
   end
 
+  test "mantiene el período elegido al pasar de gráficos al historial y su Excel" do
+    included = Mantencion.create!(fecha: "2026-12-31", area: "P513", especialidad: "Eléctrico", actividad: "Dentro del período")
+    excluded = Mantencion.create!(fecha: "2027-01-03", area: "P513", especialidad: "Eléctrico", actividad: "Fuera del período")
+    dates = { from: "2026-12-31", to: "2027-01-02", especialidad: "electrica" }
+
+    get graficos_mantenciones_url(**dates, year: 2025, semana: 1)
+    assert_response :success
+    assert_select "#mantencionesTotalCard .h2", text: "1"
+    assert_select "a[href=?]", area_mantenciones_path(**dates), text: "Detalle por área"
+
+    get area_mantenciones_url(**dates, area: "P513")
+    assert_response :success
+    assert_select "#mantencion_#{included.id}"
+    assert_select "#mantencion_#{excluded.id}", count: 0
+    assert_select "a[href=?]", area_mantenciones_path(**dates, area: "P513", format: :xlsx), text: "Descargar Excel"
+  end
+
   test "filtra las mantenciones eléctricas" do
     get mantenciones_url(especialidad: "electrica")
 

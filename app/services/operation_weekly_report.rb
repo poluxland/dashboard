@@ -9,9 +9,9 @@ class OperationWeeklyReport
     local_today - 1.week
   end
 
-  def initialize(week_of: self.class.previous_week)
-    @start_date = week_of.beginning_of_week(:monday)
-    @end_date = start_date + 6.days
+  def initialize(week_of: self.class.previous_week, date_range: nil)
+    @start_date = date_range&.begin || week_of.beginning_of_week(:monday)
+    @end_date = date_range&.end || start_date + 6.days
     @records = OperationActivity.where(fecha: start_date..end_date).order(:fecha, :id).to_a
   end
 

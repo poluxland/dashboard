@@ -63,7 +63,8 @@
 
         <% end %>
 
-        <div class="col-lg-5 d-flex flex-wrap gap-2">
+        <%= render "shared/date_range_fields", range: @date_range %>
+        <div class="col-auto d-flex flex-wrap gap-2">
           <%= form.submit "Aplicar filtros", class: "btn btn-primary fw-semibold" %>
           <%= link_to "Limpiar", (local_assigns[:area_selector] ? area_mantenciones_path(area: @selected_area) : report_path), class: "btn btn-outline-secondary", data: { turbo: false } %>
         </div>

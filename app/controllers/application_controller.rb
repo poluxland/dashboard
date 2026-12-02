@@ -26,6 +26,12 @@ class ApplicationController < ActionController::Base
 
   private
 
+  def date_range_filter(max_days: nil)
+    filter = DateRangeFilter.new(params[:from], params[:to], max_days: max_days)
+    flash.now[:alert] = filter.error if filter.error
+    filter
+  end
+
   def track_record_author(&action)
     email = current_user[:email].to_s.strip.downcase.presence if signed_in?
     RecordAuthor.set(tracking: true, email: email, &action)

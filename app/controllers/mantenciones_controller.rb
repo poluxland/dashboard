@@ -18,7 +18,8 @@ class MantencionesController < ApplicationController
   skip_before_action :authenticate_user!, only: :graficos
 
   def index
-    scope = Mantencion.order(fecha: :desc, created_at: :desc)
+    @date_range = date_range_filter
+    scope = @date_range.apply(Mantencion.order(fecha: :desc, created_at: :desc), :fecha)
     filter = specialty_filter
     @search_query = params[:q].to_s.squish
     @planning_filter = params[:planificacion].presence_in(Mantencion::PLANNING_OPTIONS)
@@ -48,8 +49,8 @@ class MantencionesController < ApplicationController
     @pagy, @mantenciones = pagy(scope)
     first_date, last_date = Mantencion.pick(Arel.sql("MIN(fecha)"), Arel.sql("MAX(fecha)"))
     today = Time.find_zone!("America/Santiago").today
-    @download_from = params[:desde].presence || first_date || today
-    @download_to = params[:hasta].presence || last_date || today
+    @download_from = params[:desde].presence || @date_range.range&.begin || first_date || today
+    @download_to = params[:hasta].presence || @date_range.range&.end || last_date || today
   end
 
   def descargar
@@ -186,14 +187,20 @@ class MantencionesController < ApplicationController
   end
 
   def report_scope(scope = Mantencion.all)
+    @date_range = date_range_filter
     @available_years = scope.where.not(fecha: nil).pluck(:fecha).map(&:year).uniq.sort.reverse
     @selected_year = params[:year].to_s if params[:year].to_s.match?(/\A\d{4}\z/)
     @selected_specialty = params[:especialidad].to_s if specialty_filter
     @selected_week = params[:semana].to_s if params[:semana].to_s.match?(/\A(?:[1-9]|[1-4]\d|5[0-3])\z/)
 
-    range_requested = action_name == "desglose" && %i[desde_year desde_semana hasta_year hasta_semana].any? { |key| params[key].present? }
+    week_range_requested = !@date_range.requested? && action_name == "desglose" &&
+      %i[desde_year desde_semana hasta_year hasta_semana].any? { |key| params[key].present? }
+    if @date_range.requested?
+      @selected_year = @selected_week = nil
+      scope = @date_range.apply(scope, :fecha)
+    end
 
-    if @selected_year.present? && !range_requested
+    if @selected_year.present? && !week_range_requested
       year = @selected_year.to_i
       scope = scope.where(fecha: Date.new(year, 1, 1)..Date.new(year, 12, 31))
     end
@@ -203,8 +210,8 @@ class MantencionesController < ApplicationController
     end
 
     @available_weeks = scope.where.not(semana: nil).distinct.reorder(:semana).pluck(:semana)
-    scope = scope.where(semana: @selected_week.to_i) if @selected_week.present? && !range_requested
-    scope = apply_breakdown_range(scope) if range_requested
+    scope = scope.where(semana: @selected_week.to_i) if @selected_week.present? && !week_range_requested
+    scope = apply_breakdown_range(scope) if week_range_requested
 
     scope.reorder(nil)
   end
@@ -325,8 +332,14 @@ class MantencionesController < ApplicationController
   end
 
   def set_weekly_state_chart(records)
-    by_week = records.select { |record| record.semana.present? }.group_by(&:semana).sort.to_h
-    @week_labels = by_week.keys.map { |week| "S#{week}" }
+    records_with_week = records.select { |record| record.semana.present? }
+    if @date_range.range
+      by_week = records_with_week.group_by { |record| [ record.fecha.year, record.semana ] }.sort.to_h
+      @week_labels = by_week.keys.map { |year, week| "#{year} · S#{week}" }
+    else
+      by_week = records_with_week.group_by(&:semana).sort.to_h
+      @week_labels = by_week.keys.map { |week| "S#{week}" }
+    end
     @weekly_average_state_values = by_week.values.map do |week_records|
       states = week_records.filter_map(&:estado).map(&:to_f)
       (states.sum / states.size).round(1) if states.any?
@@ -340,7 +353,7 @@ class MantencionesController < ApplicationController
       first_week, last_week = keys.map(&:last).minmax
       (first_week..last_week).map { |week| [ year, week ] }
     end
-    weeks = weeks.last(38)
+    weeks = weeks.last(38) unless @date_range.range
     @weekly_planning_labels = weeks.map { |year, week| "#{year} · S#{week}" }
     @weekly_planning_datasets = Mantencion::PLANNING_OPTIONS.map do |planning|
       { label: planning, data: weeks.map { |key| by_week.fetch(key, []).count { |record| record.planificacion == planning } } }

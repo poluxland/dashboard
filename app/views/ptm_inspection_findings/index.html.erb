@@ -10,7 +10,7 @@
   </header>
 
   <section class="mb-4" aria-labelledby="ptm-summary">
-    <h2 id="ptm-summary" class="h6 fw-bold mb-2">Resumen general</h2>
+    <h2 id="ptm-summary" class="h6 fw-bold mb-2"><%= @date_range.requested? ? "Resumen del período" : "Resumen general" %></h2>
     <% completion = @completion ? number_to_percentage(@completion, precision: 1) : "—" %>
     <div class="row row-cols-2 row-cols-md-3 row-cols-xl-6 g-2">
       <% [
@@ -56,16 +56,17 @@
           <%= label_tag :status, "Estado", class: "form-label mb-1" %>
           <%= select_tag :status, options_for_select(PtmInspectionFinding::STATUSES, @status), include_blank: "Todos", class: "form-select" %>
         </div>
+        <%= render "shared/date_range_fields", range: @date_range %>
         <div class="col-12 col-md-auto d-flex gap-2">
           <%= submit_tag "Filtrar", name: nil, class: "btn btn-outline-primary" %>
-          <% if @query.present? || @result || @priority || @status %>
+          <% if @query.present? || @result || @priority || @status || @date_range.requested? %>
             <%= link_to "Limpiar", ptm_inspection_findings_path, class: "btn btn-outline-secondary" %>
           <% end %>
         </div>
       <% end %>
 
       <% if @findings.empty? %>
-        <p class="text-body-secondary mb-0"><%= @total_inspections.zero? ? "Todavía no hay inspecciones registradas." : "No hay inspecciones que coincidan con los filtros." %></p>
+        <p class="text-body-secondary mb-0"><%= @total_inspections.zero? && !@date_range.requested? ? "Todavía no hay inspecciones registradas." : "No hay inspecciones que coincidan con los filtros." %></p>
       <% else %>
         <% priority_tone = { "Alta" => "danger", "Media" => "warning", "Baja" => "secondary" } %>
         <% status_tone = { "Pendiente" => "warning", "Programar" => "secondary", "En proceso" => "info", "Completado" => "success" } %>

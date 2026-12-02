@@ -2,10 +2,12 @@ class PtmDashboard
   PERIODS = { "previous" => "Mes anterior", "7" => "Últimos 7 días", "30" => "Últimos 30 días", "month" => "Mes actual", "all" => "Todo" }.freeze
   attr_reader :period, :from, :to, :reports
 
-  def initialize(period = nil)
-    @period = PERIODS.key?(period) ? period : "previous"
+  def initialize(period = nil, date_range: nil)
+    @date_range = date_range
+    @period = PERIODS.key?(period) ? period : "previous" unless date_range
     latest = PtmReport.where("date <= ?", Date.current).maximum(:date) || Date.current
     @from, @to = case @period
+    when nil then [ date_range.begin, date_range.end ]
     when "7", "30" then [ latest - (@period.to_i - 1), latest ]
     when "month" then [ latest.beginning_of_month, latest.end_of_month ]
     when "all" then [ PtmReport.minimum(:date) || latest, latest ]
@@ -53,7 +55,11 @@ class PtmDashboard
   end
 
   def review_reports
-    @review_reports ||= PtmReport.where.not(review_notes: [ nil, "" ]).order(:date, :shift).to_a
+    @review_reports ||= begin
+      scope = PtmReport.where.not(review_notes: [ nil, "" ])
+      scope = scope.where(date: @date_range).where("date <= ?", Date.current) if @date_range
+      scope.order(:date, :shift).to_a
+    end
   end
 
   def charts

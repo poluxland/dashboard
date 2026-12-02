@@ -2,7 +2,9 @@ class PtmContingencyReportsController < ApplicationController
   before_action :set_report, only: %i[show edit update]
 
   def index
-    @pagy, @reports = pagy(PtmContingencyReport.order(occurred_on: :desc, id: :desc), limit: 30, overflow: :last_page)
+    @date_range = date_range_filter
+    scope = @date_range.apply(PtmContingencyReport.all, :occurred_on)
+    @pagy, @reports = pagy(scope.order(occurred_on: :desc, id: :desc), limit: 30, overflow: :last_page)
   end
 
   def show

@@ -1,9 +1,11 @@
 <% content_for :title, "Envasadora PTM" %>
-<div class="py-4" data-controller="ptm-dashboard" data-ptm-dashboard-charts-value="<%= @dashboard.charts.to_json %>">
+<div class="py-4"<% if @dashboard %> data-controller="ptm-dashboard" data-ptm-dashboard-charts-value="<%= @dashboard.charts.to_json %>"<% end %>>
   <div class="d-flex flex-wrap justify-content-between gap-2 mb-3"><h1 class="h3">Envasadora PTM</h1><%= link_to "Registrar turno PTM", new_ptm_report_path, class: "btn btn-primary" %></div>
   <p>Producción y detenciones · turnos de 8 horas · sacos de 25 kg.</p>
-  <nav class="d-flex flex-wrap gap-2 mb-3" aria-label="Período"><% PtmDashboard::PERIODS.each do |key, label| %><%= link_to label, ptm_reports_path(period: key), class: class_names("btn btn-sm", @dashboard.period == key ? "btn-primary" : "btn-outline-primary"), aria: { current: @dashboard.period == key } %><% end %></nav>
-  <p class="small text-body-secondary"><%= l @dashboard.from %> al <%= l @dashboard.to %>. Los períodos se basan en la última fecha con datos hasta hoy.</p>
+  <nav class="d-flex flex-wrap gap-2 mb-3" aria-label="Período"><% PtmDashboard::PERIODS.each do |key, label| %><%= link_to label, ptm_reports_path(period: key), class: class_names("btn btn-sm", @dashboard&.period == key ? "btn-primary" : "btn-outline-primary"), aria: { current: @dashboard&.period == key } %><% end %></nav>
+  <%= render "shared/date_range_filter", path: ptm_reports_path, range: @date_range %>
+  <% if @dashboard %>
+  <p class="small text-body-secondary"><%= l @dashboard.from %> al <%= l @dashboard.to %>.<% unless @date_range.requested? %> Los períodos se basan en la última fecha con datos hasta hoy.<% end %></p>
   <% totals = @dashboard.totals %>
   <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-3 mb-4">
     <% [
@@ -49,7 +51,7 @@
     </td><%= record_author_cells(report) %></tr><% end %>
     <% if @dashboard.reports.empty? %><tr><td colspan="<%= 5 + record_author_labels.size %>">Sin registros en este período.</td></tr><% end %>
   </tbody></table></div></details>
-  <details class="card card-body mt-3"><summary>Histórico pendiente de revisión (<%= @dashboard.review_reports.size %> turnos, todos los períodos)</summary>
+  <details class="card card-body mt-3"><summary>Histórico pendiente de revisión (<%= @dashboard.review_reports.size %> turnos, <%= @date_range.requested? ? "período seleccionado" : "todos los períodos" %>)</summary>
     <div class="table-responsive"><table class="table table-sm mt-3"><thead><tr><th>Fecha</th><th>Turno</th><th>Observación</th><th>Filas de Excel</th></tr></thead><tbody><% @dashboard.review_reports.each do |report| %><tr><td class="text-nowrap"><%= l report.date %></td><td><%= report.shift %></td><td><%= report.review_notes %></td><td><%= report.source_rows.map { |row| row["row"] }.join(", ") %></td></tr><% end %></tbody></table></div>
   </details>
   <details class="card card-body mt-3">
@@ -62,4 +64,5 @@
       <li>Las producciones ambiguas se conservan en el original para su revisión. La producción vacía indica que falta el dato.</li>
     </ul>
   </details>
+  <% end %>
 </div>

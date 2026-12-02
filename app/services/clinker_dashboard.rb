@@ -2,10 +2,11 @@ class ClinkerDashboard
   PERIODS = { "previous_week" => "Semana pasada", "7" => "Últimos 7 días", "30" => "Últimos 30 días", "month" => "Mes actual", "all" => "Todo" }.freeze
   attr_reader :period, :from, :to, :records
 
-  def initialize(period = nil)
-    @period = PERIODS.key?(period) ? period : "month"
+  def initialize(period = nil, date_range: nil)
+    @period = PERIODS.key?(period) ? period : "month" unless date_range
     today = Date.current
     @from, @to = case @period
+    when nil then [ date_range.begin, date_range.end ]
     when "previous_week" then [ today.beginning_of_week - 7, today.beginning_of_week - 1 ]
     when "7", "30" then [ today - (@period.to_i - 1), today ]
     when "all" then [ ClinkerTransfer.minimum(:date) || today, today ]

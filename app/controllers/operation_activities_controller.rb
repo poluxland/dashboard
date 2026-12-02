@@ -13,7 +13,9 @@ class OperationActivitiesController < ApplicationController
         flash.now[:alert] = "Selecciona una fecha válida para consultar la semana."
       end
     end
-    @report = OperationWeeklyReport.new(week_of: week_of)
+    @date_range = date_range_filter
+    @week_start = week_of.beginning_of_week(:monday)
+    @report = OperationWeeklyReport.new(week_of: week_of, date_range: @date_range.range) unless @date_range.error
   end
 
   def new

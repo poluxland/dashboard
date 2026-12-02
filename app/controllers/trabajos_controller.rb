@@ -3,7 +3,8 @@ class TrabajosController < ApplicationController
   before_action :set_trabajo, only: %i[show edit update]
 
   def index
-    @filters = params.permit(:planta, :avance, :mes, :op, :q).to_h
+    @date_range = date_range_filter
+    @filters = params.permit(:planta, :avance, :mes, :op, :q, :from, :to).to_h
     scope = filtered_trabajos
     ordered = scope.order(created_at: :desc, id: :desc)
 
@@ -62,7 +63,9 @@ class TrabajosController < ApplicationController
     else @filters[:avance].present? ? scope.where(avance: @filters[:avance]) : scope
     end
 
-    if @filters[:mes].to_s.match?(/\A[1-9]\d{3}-(0[1-9]|1[0-2])\z/)
+    if @date_range.requested?
+      scope = @date_range.apply(scope, :fecha_termino)
+    elsif @filters[:mes].to_s.match?(/\A[1-9]\d{3}-(0[1-9]|1[0-2])\z/)
       scope = scope.where(fecha_termino: Date.iso8601("#{@filters[:mes]}-01").all_month)
     end
     scope = scope.sin_op if @filters[:op] == "sin"

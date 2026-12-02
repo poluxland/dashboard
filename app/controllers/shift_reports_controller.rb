@@ -2,7 +2,13 @@ class ShiftReportsController < ApplicationController
   before_action :set_report, only: [ :show, :send_email ]
 
   def index
-    @reports = ShiftReport.order(created_at: :desc).limit(100)
+    @date_range = date_range_filter
+    scope = ShiftReport.order(created_at: :desc, id: :desc)
+    if @date_range.requested?
+      @pagy, @reports = pagy(@date_range.apply(scope, :date), limit: 100, overflow: :last_page)
+    else
+      @reports = scope.limit(100)
+    end
   end
 
   def new

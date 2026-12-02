@@ -56,6 +56,18 @@ class OperationActivitiesControllerTest < ActionDispatch::IntegrationTest
     assert_select "tbody td", text: "Sin clasificar", count: 1
   end
 
+  test "consulta fechas de semanas distintas en un mismo resumen" do
+    OperationActivity.create!(activity_attributes.merge(fecha: "2026-12-31", estado: 20))
+    OperationActivity.create!(activity_attributes.merge(fecha: "2027-01-04", estado: 80))
+    OperationActivity.create!(activity_attributes.merge(fecha: "2027-01-05", estado: 100))
+
+    get operation_activities_path, params: { semana: "2026-10-01", from: "2026-12-31", to: "2027-01-04" }
+    assert_response :success
+    assert_select "h2", text: "Actividades del período"
+    assert_select ".card-body .fw-bold", text: "50 %"
+    assert_select "tbody tr", 2
+  end
+
   private
 
   def activity_attributes

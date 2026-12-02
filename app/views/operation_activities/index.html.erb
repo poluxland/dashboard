@@ -1,11 +1,11 @@
-<% title = "Actividades operaciones · Semana #{@report.week_number}" %>
+<% title = @date_range.requested? ? "Actividades operaciones" : "Actividades operaciones · Semana #{@report.week_number}" %>
 <% content_for :title, title %>
 
 <div class="mx-auto mb-4" style="max-width: 1350px;">
   <header class="bg-dark text-white rounded-4 p-4 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
     <div>
       <h1 class="h4 mb-1"><%= title %></h1>
-      <p class="text-white-50 mb-0">Puerto Montt · <%= l(@report.start_date, format: :long) %> al <%= l(@report.end_date, format: :long) %></p>
+      <p class="text-white-50 mb-0">Puerto Montt<% if @report %> · <%= l(@report.start_date, format: :long) %> al <%= l(@report.end_date, format: :long) %><% end %></p>
     </div>
     <%= link_to "Registrar actividad", new_operation_activity_path, class: "btn btn-light" %>
   </header>
@@ -14,17 +14,19 @@
     <%= form_with url: operation_activities_path, method: :get, class: "d-flex flex-wrap align-items-end gap-2" do %>
       <div>
         <%= label_tag :semana, "Fecha de la semana", class: "form-label mb-1" %>
-        <%= date_field_tag :semana, @report.start_date, required: true, class: "form-control" %>
+        <%= date_field_tag :semana, @week_start, required: true, class: "form-control" %>
       </div>
       <%= submit_tag "Consultar", class: "btn btn-outline-primary" %>
     <% end %>
     <nav class="d-flex flex-wrap gap-2" aria-label="Navegación por semanas">
-      <%= link_to "Semana anterior", operation_activities_path(semana: @report.start_date - 1.week), class: "btn btn-outline-secondary" %>
+      <%= link_to "Semana anterior", operation_activities_path(semana: @week_start - 1.week), class: "btn btn-outline-secondary" %>
       <%= link_to "Semana actual", operation_activities_path(semana: OperationWeeklyReport.local_today), class: "btn btn-outline-secondary" %>
-      <%= link_to "Semana siguiente", operation_activities_path(semana: @report.start_date + 1.week), class: "btn btn-outline-secondary" %>
+      <%= link_to "Semana siguiente", operation_activities_path(semana: @week_start + 1.week), class: "btn btn-outline-secondary" %>
     </nav>
   </div>
 
+  <%= render "shared/date_range_filter", path: operation_activities_path, range: @date_range %>
+  <% if @report %>
   <% average = @report.average_state %>
   <% metrics = @report.summary_counts.merge("Avance promedio" => average ? number_to_percentage(average, precision: 1, strip_insignificant_zeros: true) : "—") %>
   <div class="row row-cols-2 row-cols-md-3 row-cols-xl-<%= metrics.size %> g-2 mb-3">
@@ -41,7 +43,7 @@
   </div>
 
   <% if @report.records.empty? %>
-    <div class="alert alert-info">No se registraron actividades durante esta semana.</div>
+    <div class="alert alert-info">No se registraron actividades durante <%= @date_range.requested? ? "el período seleccionado" : "esta semana" %>.</div>
   <% else %>
     <div class="row g-3 mb-3">
       <% { "Estado de ejecución" => @report.state_counts, "Actividades por área" => @report.area_counts }.each do |title, counts| %>
@@ -66,7 +68,7 @@
 
     <section class="card border-0 shadow-sm rounded-4">
       <div class="card-body">
-        <h2 class="h6 fw-bold">Actividades de la semana</h2>
+        <h2 class="h6 fw-bold"><%= @date_range.requested? ? "Actividades del período" : "Actividades de la semana" %></h2>
         <div class="table-responsive">
           <table class="table table-hover align-middle mb-0">
             <thead>
@@ -97,5 +99,6 @@
         </div>
       </div>
     </section>
+  <% end %>
   <% end %>
 </div>

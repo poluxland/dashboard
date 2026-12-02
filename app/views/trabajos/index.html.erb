@@ -28,6 +28,7 @@
       <%= label_tag :mes, "Mes de término", class: "form-label" %>
       <%= month_field_tag :mes, @filters[:mes], class: "form-control" %>
     </div>
+    <%= render "shared/date_range_fields", range: @date_range, from_label: "Término desde", to_label: "Término hasta" %>
     <div class="col-md-4 col-xl-1">
       <%= label_tag :op, "OP", class: "form-label" %>
       <%= select_tag :op, options_for_select([["Con OP", "con"], ["Sin OP", "sin"]], @filters[:op]), include_blank: "Todas", class: "form-select" %>

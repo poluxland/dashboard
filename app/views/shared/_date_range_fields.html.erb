@@ -1,0 +1,8 @@
+<div class="col-auto">
+  <%= label_tag :from, local_assigns.fetch(:from_label, "Desde"), class: "form-label mb-1" %>
+  <%= date_field_tag :from, range.from, class: "form-control", required: local_assigns[:required] %>
+</div>
+<div class="col-auto">
+  <%= label_tag :to, local_assigns.fetch(:to_label, "Hasta"), class: "form-label mb-1" %>
+  <%= date_field_tag :to, range.to, class: "form-control", required: local_assigns[:required] %>
+</div>

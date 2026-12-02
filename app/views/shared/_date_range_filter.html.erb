@@ -1,0 +1,9 @@
+<%= form_with url: path, method: :get, class: "row g-2 align-items-end mb-3", aria: { label: "Filtrar por fecha" } do %>
+  <%= render "shared/date_range_fields", range: range, required: true %>
+  <div class="col-auto d-flex flex-wrap gap-2">
+    <%= submit_tag "Consultar", name: nil, class: "btn btn-outline-primary" %>
+    <% if range.requested? %>
+      <%= link_to "Limpiar fechas", path, class: "btn btn-outline-secondary" %>
+    <% end %>
+  </div>
+<% end %>

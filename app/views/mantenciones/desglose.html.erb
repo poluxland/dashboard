@@ -7,7 +7,7 @@
       <h1 class="h3 fw-bold mb-1">Desglose de tareas</h1>
       <p class="mb-0 text-white-50">Total de tareas por planificación y detalle del Plan según tipo de mantención.</p>
     </div>
-    <%= link_to "Volver a mantenciones", mantenciones_path, class: "btn btn-outline-light fw-semibold" %>
+    <%= link_to "Volver a mantenciones", mantenciones_path(@date_range.query.merge(especialidad: @selected_specialty)), class: "btn btn-outline-light fw-semibold" %>
   </div>
 
   <%= render "report_filters", report_path: desglose_mantenciones_path, week_range: true %>

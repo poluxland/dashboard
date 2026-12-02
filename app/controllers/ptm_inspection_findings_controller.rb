@@ -2,7 +2,9 @@ class PtmInspectionFindingsController < ApplicationController
   before_action :set_finding, only: %i[edit update]
 
   def index
-    counts = PtmInspectionFinding.group(:finding_detected, :priority, :status).count
+    @date_range = date_range_filter
+    scope = @date_range.apply(PtmInspectionFinding.all, :inspection_date)
+    counts = scope.group(:finding_detected, :priority, :status).count
     @total_inspections = counts.values.sum
     @total_findings = 0
     @high_priority = 0
@@ -22,7 +24,7 @@ class PtmInspectionFindingsController < ApplicationController
     @result = params[:result].presence_in(%w[with_finding no_finding])
     @priority = params[:priority].presence_in(PtmInspectionFinding::PRIORITIES)
     @status = params[:status].presence_in(PtmInspectionFinding::STATUSES)
-    @pagy, @findings = pagy(filtered_findings.order(inspection_date: :desc, id: :desc), limit: 30, overflow: :last_page)
+    @pagy, @findings = pagy(filtered_findings(scope).order(inspection_date: :desc, id: :desc), limit: 30, overflow: :last_page)
   end
 
   def new
@@ -53,8 +55,7 @@ class PtmInspectionFindingsController < ApplicationController
 
   private
 
-  def filtered_findings
-    scope = PtmInspectionFinding.all
+  def filtered_findings(scope)
     scope = scope.where(finding_detected: @result == "with_finding") if @result
     scope = scope.where(priority: @priority) if @priority
     scope = scope.where(status: @status) if @status

@@ -18,7 +18,8 @@
       <%= f.text_field field, value: params[field], class: "form-control" %>
     </div>
   <% end %>
-  <div class="col-md-1 d-flex align-items-end"><%= f.submit "Filtrar", class: "btn btn-outline-primary" %></div>
+  <%= render "shared/date_range_fields", range: @date_range %>
+  <div class="col-auto d-flex align-items-end"><%= f.submit "Filtrar", class: "btn btn-outline-primary" %></div>
   <div class="col-12"><%= link_to "Limpiar filtros", works_path %></div>
 <% end %>
 

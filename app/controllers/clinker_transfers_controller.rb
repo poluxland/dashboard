@@ -3,7 +3,8 @@ class ClinkerTransfersController < ApplicationController
   before_action :set_transfer, only: [ :edit, :update ]
 
   def index
-    @dashboard = ClinkerDashboard.new(params[:period])
+    @date_range = date_range_filter(max_days: 3660)
+    @dashboard = ClinkerDashboard.new(params[:period], date_range: @date_range.range) unless @date_range.error
   end
 
   def new
