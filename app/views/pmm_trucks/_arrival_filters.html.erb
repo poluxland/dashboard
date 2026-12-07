@@ -54,18 +54,24 @@
       <% end %>
     </div>
 
-    <div class="row g-3 mt-2 pt-2 border-top">
+    <div class="row row-cols-3 gx-2 gx-md-3 gy-3 mt-2 pt-2 border-top">
       <% PmmTruckArrivalReport::DIMENSIONS.each do |key, dimension| %>
-        <fieldset class="col-12 col-md-4">
-          <legend class="float-none small fw-semibold mb-2"><%= dimension.fetch(:label) %></legend>
+        <% heading_id = "arrival_#{key}_heading" %>
+        <section class="col" aria-labelledby="<%= heading_id %>">
+          <h3 class="small fw-semibold mb-2" id="<%= heading_id %>"><%= dimension.fetch(:label) %></h3>
           <div class="d-flex flex-wrap gap-1">
             <% report.options.fetch(key).each_with_index do |(label, value), index| %>
-              <% input_id = "arrival_#{key}_#{index}" %>
-              <%= check_box_tag "#{key}[]", value, report.selected?(key, value), id: input_id, class: "btn-check" %>
-              <%= label_tag input_id, label, class: "btn btn-sm btn-outline-primary" %>
+              <% active = report.selected?(key, value) %>
+              <%= link_to label, arrivals_pmm_trucks_path(report.toggle(key, value)),
+                          id: "arrival_#{key}_#{index}",
+                          class: class_names("btn btn-sm mw-100 text-break", active ? "btn-primary" : "btn-outline-primary"),
+                          aria: { current: ("true" if active) } %>
             <% end %>
           </div>
-        </fieldset>
+          <% query.fetch(key).each do |value| %>
+            <%= hidden_field_tag "#{key}[]", value, id: nil %>
+          <% end %>
+        </section>
       <% end %>
     </div>
 
@@ -73,6 +79,6 @@
       <%= hidden_field_tag key, value, id: nil %>
     <% end %>
     <p class="small text-danger mt-3 mb-0" role="status" data-pmm-arrival-filters-target="error" hidden></p>
-    <noscript><%= form.submit "Aplicar filtros", class: "btn btn-primary mt-3" %></noscript>
+    <noscript><%= form.submit "Actualizar consulta", class: "btn btn-primary mt-3" %></noscript>
   </div>
 <% end %>

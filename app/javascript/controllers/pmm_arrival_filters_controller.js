@@ -25,7 +25,7 @@ export default class extends Controller {
 
   restoreFocus() {
     if (this.focusedFieldId) {
-      this.formTarget.elements.namedItem(this.focusedFieldId)?.focus({ preventScroll: true })
+      document.getElementById(this.focusedFieldId)?.focus({ preventScroll: true })
     }
     this.focusedFieldId = null
   }
