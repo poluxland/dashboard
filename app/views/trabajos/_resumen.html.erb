@@ -2,7 +2,7 @@
   <h2 class="h3 mb-3" id="titulo-resumen-trabajos">Resumen de trabajos</h2>
 
   <div class="row g-3">
-    <% Trabajo::PLANTAS.each do |planta, sigla| %>
+    <% report.plantas.each do |planta, sigla| %>
       <% nombre_planta = nombre_planta_trabajo(planta) %>
       <div class="col-12 col-sm-6 col-xl-3">
         <section class="trabajos-summary-card h-100" aria-labelledby="resumen-planta-<%= sigla %>">

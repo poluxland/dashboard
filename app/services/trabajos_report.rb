@@ -1,9 +1,10 @@
 class TrabajosReport
-  attr_reader :meses, :pendientes, :sin_op, :con_op, :en_ejecucion, :ventas
+  attr_reader :plantas, :meses, :pendientes, :sin_op, :con_op, :en_ejecucion, :ventas
 
-  def initialize(today:)
+  def initialize(today:, plantas: Trabajo::PLANTAS)
+    @plantas = plantas
     @meses = (0..3).map { |offset| today.beginning_of_month << offset }
-    trabajos = Trabajo.where(planta: Trabajo::PLANTAS.keys)
+    trabajos = Trabajo.where(planta: plantas.keys)
     terminados = trabajos.terminados
     @pendientes = terminados.group(:planta).sum(:total)
     @sin_op = terminados.sin_op.group(:planta).sum(:total)

@@ -4,17 +4,22 @@ class ApplicationController < ActionController::Base
     jose.jerez@msindustrial.cl
     fernando.gonzalez@msindustrial.cl
   ].freeze
-  TRABAJOS_SUMMARY_USER_EMAILS = %w[
+  TRABAJOS_FULL_SUMMARY_USER_EMAILS = %w[
     administracion@msindustrial.cl
     elizabeth.zuniga@msindustrial.cl
     fernando.gonzalez@msindustrial.cl
     jose.jerez@msindustrial.cl
-    julio.alvear@msindustrial.cl
-    orlando.lobos@msindustrial.cl
     simon.rojas@msindustrial.cl
     susana.molina@msindustrial.cl
   ].freeze
-  TRABAJOS_USER_EMAILS = (TRABAJOS_SUMMARY_USER_EMAILS + %w[claudio.gutierrez@msindustrial.cl]).freeze
+  TRABAJOS_PTM_SUMMARY_USER_EMAILS = %w[
+    camila.birke@msindustrial.cl
+    julio.alvear@msindustrial.cl
+  ].freeze
+  TRABAJOS_USER_EMAILS = (TRABAJOS_FULL_SUMMARY_USER_EMAILS + TRABAJOS_PTM_SUMMARY_USER_EMAILS + %w[
+    claudio.gutierrez@msindustrial.cl
+    orlando.lobos@msindustrial.cl
+  ]).freeze
 
   allow_browser versions: { ie: false }
   include Pagy::Backend
@@ -61,8 +66,14 @@ class ApplicationController < ActionController::Base
     signed_in? && TRABAJOS_USER_EMAILS.include?(current_user[:email].to_s.strip.downcase)
   end
 
-  def trabajos_summary_access?
-    signed_in? && TRABAJOS_SUMMARY_USER_EMAILS.include?(current_user[:email].to_s.strip.downcase)
+  def trabajos_summary_plantas
+    return {} unless signed_in?
+
+    email = current_user[:email].to_s.strip.downcase
+    return Trabajo::PLANTAS if TRABAJOS_FULL_SUMMARY_USER_EMAILS.include?(email)
+    return Trabajo::PLANTAS.slice("P.Montt") if TRABAJOS_PTM_SUMMARY_USER_EMAILS.include?(email)
+
+    {}
   end
 
   def authenticate_user!

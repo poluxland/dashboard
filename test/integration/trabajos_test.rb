@@ -66,23 +66,56 @@ class TrabajosTest < ActionDispatch::IntegrationTest
     assert_equal 900, trabajo.erp_id
   end
 
-  test "ERP superadmins can access the cards and the plant menus with their corporate accounts" do
+  test "users with full summary access can see every plant card and use the quotation menus" do
     emails = %w[
       administracion@msindustrial.cl elizabeth.zuniga@msindustrial.cl fernando.gonzalez@msindustrial.cl
-      jose.jerez@msindustrial.cl julio.alvear@msindustrial.cl orlando.lobos@msindustrial.cl
-      simon.rojas@msindustrial.cl susana.molina@msindustrial.cl
+      jose.jerez@msindustrial.cl simon.rojas@msindustrial.cl susana.molina@msindustrial.cl
     ]
     emails.each do |email|
       sign_in_with_google(email: email)
       get root_path
       assert_response :success
-      assert_select "#resumen-trabajos", count: 1
+      assert_select "#resumen-trabajos h3", count: 4
       assert_select ".navbar a.nav-link", text: "Cotizaciones", count: 0
       assert_select 'ul[aria-labelledby="lcaDropdown"] a[href=?]', trabajos_path(planta: "La Calera"), text: "Cotizaciones"
       assert_select 'ul[aria-labelledby="ptmDropdown"] a[href=?]', trabajos_path(planta: "P.Montt"), text: "Cotizaciones"
       get trabajos_path
       assert_response :success
     end
+  end
+
+  test "Julio and Camila can create quotations and see only the Puerto Montt summary" do
+    %w[julio.alvear@msindustrial.cl camila.birke@msindustrial.cl].each do |email|
+      sign_in_with_google(email: email)
+
+      get root_path
+      assert_response :success
+      assert_select "#resumen-trabajos h3", count: 1, text: "Puerto Montt"
+      assert_select "#resumen-trabajos .trabajos-summary-card", count: 1
+      assert_select "#resumen-planta-PTM", text: "Puerto Montt"
+      assert_select 'ul[aria-labelledby="ptmDropdown"] a[href=?]', trabajos_path(planta: "P.Montt"), text: "Cotizaciones"
+
+      get new_trabajo_path
+      assert_response :success
+      assert_difference("Trabajo.count") do
+        post trabajos_path, params: { trabajo: { planta: "P.Montt", descripcion: "Cotización PTM" } }
+      end
+      assert_redirected_to trabajo_path(Trabajo.last)
+      assert_equal email, Trabajo.last.author_email
+    end
+  end
+
+  test "Orlando retains quotation access without the home summary" do
+    sign_in_with_google(email: "orlando.lobos@msindustrial.cl")
+
+    get root_path
+    assert_response :success
+    assert_select "#resumen-trabajos", count: 0
+
+    get trabajos_path
+    assert_response :success
+    get new_trabajo_path
+    assert_response :success
   end
 
   test "authorized ERP users can create and print a quotation without a dashboard admin role" do
