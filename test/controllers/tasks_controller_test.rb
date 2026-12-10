@@ -2,7 +2,7 @@ require "test_helper"
 
 class TasksControllerTest < ActionDispatch::IntegrationTest
   setup do
-    @task = Task.create!(title: "Inspeccionar equipo", assignee_email: "usuario@msindustrial.cl", creator_email: "jose.jerez@msindustrial.cl", due_on: Time.current.in_time_zone("America/Santiago").to_date)
+    @task = Task.create!(title: "Inspeccionar equipo", assignee_emails: [ "usuario@msindustrial.cl" ], creator_email: "jose.jerez@msindustrial.cl", due_on: Time.current.in_time_zone("America/Santiago").to_date)
   end
 
   test "anonymous users must authenticate" do
@@ -17,16 +17,59 @@ class TasksControllerTest < ActionDispatch::IntegrationTest
       assert_response :success
       get new_task_path
       assert_response :success
-      assert_select "select[name=?] option[value=?]", "task[assignee_email]", email
+      assert_select "input[type=checkbox][name=?][value=?]", "task[assignee_emails][]", email
       assert_select "input[type=email]", count: 0
       assert_difference("Task.count") do
         post tasks_path, params: { task: { title: "Revisar", assignee_email: " Otro@msindustrial.cl ", creator_email: "fake", priority: "high" } }
       end
       assert_equal email, Task.last.creator_email
-      assert_equal "otro@msindustrial.cl", Task.last.assignee_email
+      assert_equal [ "otro@msindustrial.cl" ], Task.last.assignee_emails
       get edit_task_path(@task)
       assert_response :success
     end
+  end
+
+  test "a shared task appears once per assignee and access follows assignment edits" do
+    admin = "jose.jerez@msindustrial.cl"
+    first = "usuario@msindustrial.cl"
+    second = "otra@msindustrial.cl"
+    sign_in_with_google(email: admin)
+    post tasks_path, params: { task: { title: "Tarea compartida", assignee_emails: [ "", first, " OTRA@msindustrial.cl ", second ] } }
+    assert_redirected_to tasks_path
+    task = Task.last
+    assert_equal [ first, second ], task.assignee_emails
+
+    get edit_task_path(task)
+    assert_select "input[type=checkbox][name=?][checked]", "task[assignee_emails][]", count: 2
+    get tasks_path, params: { assignee: second }
+    assert_select "select[name=assignee] option[value=?]", second
+    assert_select "article a[href=?]", task_path(task), count: 1
+    assert_select "article a[href=?]", task_path(@task), count: 0
+
+    [ first, second ].each do |email|
+      sign_in_with_google(email: email)
+      get root_path
+      assert_select "article a[href=?]", task_path(task), count: 1
+      get task_path(task)
+      assert_response :success
+      assert_select "article", text: /usuario@msindustrial\.cl, otra@msindustrial\.cl/
+      post task_comments_path(task), params: { task_comment: { body: "Revisado por #{email}" } }
+      assert_response :see_other
+    end
+
+    sign_in_with_google(email: admin)
+    patch task_path(task), params: { task: { assignee_emails: [ "" ] } }
+    assert_response :unprocessable_entity
+    assert_equal [ first, second ], task.reload.assignee_emails
+    patch task_path(task), params: { task: { assignee_emails: [ second ] } }
+    assert_redirected_to tasks_path
+    assert_equal [ second ], task.reload.assignee_emails
+
+    sign_in_with_google(email: first)
+    get task_path(task)
+    assert_response :not_found
+    post task_comments_path(task), params: { task_comment: { body: "Fuera de la asignación" } }
+    assert_response :not_found
   end
 
   test "regular users cannot administer or change other users tasks" do
@@ -39,24 +82,24 @@ class TasksControllerTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     assert_no_difference("Task.count") { post tasks_path, params: { task: { title: "Forbidden" } } }
     assert_response :forbidden
-    other = Task.create!(title: "Privada", assignee_email: "otro@msindustrial.cl", creator_email: "jose.jerez@msindustrial.cl")
+    other = Task.create!(title: "Privada", assignee_emails: [ "otro@msindustrial.cl" ], creator_email: "jose.jerez@msindustrial.cl")
     patch task_path(other), params: { task: { status: "done" } }
     assert_response :forbidden
     assert_equal "pending", other.reload.status
-    patch task_path(@task), params: { task: { status: "done", title: "Changed", assignee_email: "otro@msindustrial.cl" } }
+    patch task_path(@task), params: { task: { status: "done", title: "Changed", assignee_emails: [ "otro@msindustrial.cl" ] } }
     assert_response :forbidden
     assert_equal "pending", @task.reload.status
     assert_equal "Inspeccionar equipo", @task.title
-    assert_equal "usuario@msindustrial.cl", @task.assignee_email
+    assert_equal [ "usuario@msindustrial.cl" ], @task.assignee_emails
   end
 
   test "home groups only own tasks by Chilean dates" do
     travel_to Time.utc(2026, 11, 4, 15) do
       @task.update!(due_on: Date.new(2026, 11, 3))
       [ [ "Semana", Date.new(2026, 11, 8) ], [ "Futura", Date.new(2026, 11, 9) ], [ "Sin fecha", nil ] ].each do |title, date|
-        Task.create!(title: title, due_on: date, assignee_email: @task.assignee_email, creator_email: @task.creator_email)
+        Task.create!(title: title, due_on: date, assignee_emails: @task.assignee_emails, creator_email: @task.creator_email)
       end
-      Task.create!(title: "Invisible", assignee_email: "otro@msindustrial.cl", creator_email: @task.creator_email)
+      Task.create!(title: "Invisible", assignee_emails: [ "otro@msindustrial.cl" ], creator_email: @task.creator_email)
       sign_in_with_google
       get root_path, params: { group_by: "date" }
       assert_response :success
@@ -84,7 +127,7 @@ class TasksControllerTest < ActionDispatch::IntegrationTest
 
   test "checklist updates are scoped and progress is computed" do
     item = @task.items.create!(title: "Paso", due_on: Date.current)
-    other = Task.create!(title: "Otra", assignee_email: "otro@msindustrial.cl", creator_email: @task.creator_email)
+    other = Task.create!(title: "Otra", assignee_emails: [ "otro@msindustrial.cl" ], creator_email: @task.creator_email)
     foreign_item = other.items.create!(title: "Privado", due_on: Date.current)
     sign_in_with_google(email: "fernando.gonzalez@msindustrial.cl")
     patch task_path(@task), params: { task: { items_attributes: [ { id: item.id, completed: true } ] } }, as: :json
@@ -156,7 +199,7 @@ class TasksControllerTest < ActionDispatch::IntegrationTest
 
   test "personal board defaults to class and offers other groupings without exposing other users" do
     @task.update!(category: "safety", plant: "LCA")
-    Task.create!(title: "Invisible", assignee_email: "otro@msindustrial.cl", creator_email: @task.creator_email)
+    Task.create!(title: "Invisible", assignee_emails: [ "otro@msindustrial.cl" ], creator_email: @task.creator_email)
     sign_in_with_google
     get root_path
     assert_select "select[name=group_by] option[selected][value=category]"
@@ -201,7 +244,7 @@ class TasksControllerTest < ActionDispatch::IntegrationTest
   test "invalid tasks render errors" do
     sign_in_with_google(email: "jose.jerez@msindustrial.cl")
     assert_no_difference("Task.count") do
-      post tasks_path, params: { task: { title: "", assignee_email: "external@example.com", status: "unknown" } }
+      post tasks_path, params: { task: { title: "", assignee_emails: [ "external@example.com" ], status: "unknown" } }
     end
     assert_response :unprocessable_entity
   end

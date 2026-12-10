@@ -5,8 +5,8 @@ class TasksController < ApplicationController
     @group_by = %w[status plant category].include?(params[:group_by]) ? params[:group_by] : "status"
     @groups = { "status" => Task::STATUSES, "plant" => Task::PLANTS.index_with(&:itself), "category" => Task::CATEGORIES }.fetch(@group_by)
     @tasks = Task.includes(:items).ordered
-    @tasks = @tasks.where(assignee_email: params[:assignee].to_s.strip.downcase) if params[:assignee].present?
-    @assignees = Task.distinct.order(:assignee_email).pluck(:assignee_email)
+    @tasks = @tasks.assigned_to(params[:assignee]) if params[:assignee].present?
+    @assignees = Task.distinct.pluck(Arel.sql("unnest(assignee_emails)")).sort
   end
 
   def show
@@ -51,7 +51,7 @@ class TasksController < ApplicationController
   private
 
   def accessible_tasks
-    task_admin? ? Task.all : Task.where(assignee_email: current_user[:email].to_s.downcase)
+    task_admin? ? Task.all : Task.assigned_to(current_user[:email])
   end
 
   def require_task_admin!
@@ -70,6 +70,10 @@ class TasksController < ApplicationController
   end
 
   def task_params
-    task_input.permit(:title, :description, :assignee_email, :due_on, :priority, :status, :category, :plant, items_attributes: [ :id, :title, :due_on, :completed, :_destroy ])
+    attributes = task_input.permit(:title, :description, :assignee_email, :due_on, :priority, :status, :category, :plant,
+                                   assignee_emails: [], items_attributes: [ :id, :title, :due_on, :completed, :_destroy ])
+    legacy_assignee = attributes.delete(:assignee_email)
+    attributes[:assignee_emails] = [ legacy_assignee ] if legacy_assignee && !attributes.key?(:assignee_emails)
+    attributes
   end
 end

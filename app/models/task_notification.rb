@@ -5,7 +5,7 @@ class TaskNotification < ApplicationRecord
     with_lock do
       return if sent_at?
       # Obsolete reminders and assignments must not reach a previous assignee.
-      if recipient != task.assignee_email || (kind == "due" && (task.status == "done" || task.due_on != due_on))
+      if !task.assignee_emails.include?(recipient) || (kind == "due" && (task.status == "done" || task.due_on != due_on))
         update!(sent_at: Time.current)
         return
       end
@@ -20,11 +20,13 @@ class TaskNotification < ApplicationRecord
     Task.where(due_on: today).where.not(status: "done").find_each do |task|
       next if local_time.hour < 8
 
-      find_or_create_by!(deduplication_key: "due:#{task.id}:#{today}:#{task.assignee_email}") do |notice|
-        notice.task = task
-        notice.kind = "due"
-        notice.recipient = task.assignee_email
-        notice.due_on = today
+      task.assignee_emails.each do |email|
+        find_or_create_by!(deduplication_key: "due:#{task.id}:#{today}:#{email}") do |notice|
+          notice.task = task
+          notice.kind = "due"
+          notice.recipient = email
+          notice.due_on = today
+        end
       end
     end
     where(sent_at: nil).find_each do |notice|

@@ -2,7 +2,20 @@
   <% if @task.errors.any? %><div class="alert alert-danger"><%= @task.errors.full_messages.to_sentence %></div><% end %>
   <%= f.label :title, "Título", class: "form-label" %><%= f.text_field :title, required: true, maxlength: 200, class: "form-control mb-3" %>
   <%= f.label :description, "Descripción", class: "form-label" %><%= f.text_area :description, rows: 5, class: "form-control mb-3" %>
-  <%= f.label :assignee_email, "Responsable", class: "form-label" %><%= f.select :assignee_email, DashboardUser.responsible_options, { include_blank: "Selecciona un usuario" }, required: true, class: "form-select mb-3" %>
+  <fieldset class="mb-3" aria-describedby="task-assignees-help">
+    <legend class="form-label fs-6">Responsables</legend>
+    <p id="task-assignees-help" class="form-text mt-0">Selecciona al menos una persona.</p>
+    <% options = DashboardUser.responsible_options %>
+    <% missing_emails = Array(@task.assignee_emails) - options.map(&:last) %>
+    <div class="border rounded p-2 overflow-auto" style="max-height: 12rem">
+      <%= f.collection_check_boxes :assignee_emails, options + missing_emails.map { |email| [email, email] }, :last, :first do |choice| %>
+        <div class="form-check">
+          <%= choice.check_box(class: "form-check-input") %>
+          <%= choice.label(class: "form-check-label text-break") %>
+        </div>
+      <% end %>
+    </div>
+  </fieldset>
   <%= f.label :due_on, "Fecha límite (opcional)", class: "form-label" %><%= f.date_field :due_on, class: "form-control mb-3" %>
   <%= f.label :category, "Clase", class: "form-label" %><%= f.select :category, Task::CATEGORIES.map { |value, label| [label, value] }, {}, class: "form-select mb-3" %>
   <%= f.label :plant, "Planta", class: "form-label" %><%= f.select :plant, Task::PLANTS, {}, class: "form-select mb-3" %>

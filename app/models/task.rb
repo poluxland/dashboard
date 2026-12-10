@@ -8,8 +8,7 @@ class Task < ApplicationRecord
   validates :category, inclusion: { in: CATEGORIES.keys }
   validates :plant, inclusion: { in: PLANTS }
   before_save :sync_checklist_status
-  after_create :queue_assignment
-  after_update :queue_assignment, if: :saved_change_to_assignee_email?
+  after_save :queue_new_assignments, if: :saved_change_to_assignee_emails?
 
   def completion_percentage
     return 0 if items.empty?
@@ -30,19 +29,28 @@ class Task < ApplicationRecord
     end
   end
 
-  def queue_assignment
-    notifications.create!(kind: "assigned", recipient: assignee_email, deduplication_key: "assigned:#{id}:#{SecureRandom.uuid}")
+  def queue_new_assignments
+    previous_emails, current_emails = saved_change_to_assignee_emails
+    (current_emails - Array(previous_emails)).each do |email|
+      notifications.create!(kind: "assigned", recipient: email, deduplication_key: "assigned:#{id}:#{SecureRandom.uuid}")
+    end
   end
 
   public
 
   STATUSES = { "pending" => "Pendiente", "in_progress" => "En curso", "done" => "Terminada" }.freeze
   PRIORITIES = { "normal" => "Normal", "high" => "Alta", "urgent" => "Urgente" }.freeze
-  normalizes :assignee_email, :creator_email, with: ->(email) { email.strip.downcase }
-  validates :title, :assignee_email, :creator_email, presence: true
+  normalizes :creator_email, with: ->(email) { email.strip.downcase }
+  normalizes :assignee_emails, with: ->(emails) { emails.filter_map { |email| email.to_s.strip.downcase.presence }.uniq }
+  validates :title, :assignee_emails, :creator_email, presence: true
   validates :title, length: { maximum: 200 }
-  validates :assignee_email, format: { with: /\A[^\s@]+@msindustrial\.cl\z/ }
+  validates_each :assignee_emails do |task, attribute, emails|
+    if Array(emails).any? { |email| !email.match?(/\A[^\s@]+@msindustrial\.cl\z/) }
+      task.errors.add(attribute, "deben ser correos de msindustrial.cl")
+    end
+  end
   validates :status, inclusion: { in: STATUSES.keys }
   validates :priority, inclusion: { in: PRIORITIES.keys }
   scope :ordered, -> { order(Arel.sql("due_on ASC NULLS LAST"), created_at: :desc) }
+  scope :assigned_to, ->(email) { where("assignee_emails @> ARRAY[?]::varchar[]", email.to_s.strip.downcase) }
 end

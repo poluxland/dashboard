@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -877,7 +877,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_140000) do
     t.string "plant", default: "N/A", null: false
     t.string "title", null: false
     t.text "description"
-    t.string "assignee_email", null: false
     t.string "creator_email", null: false
     t.date "due_on"
     t.string "status", default: "pending", null: false
@@ -886,7 +885,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_140000) do
     t.datetime "updated_at", null: false
     t.string "created_by_email"
     t.string "updated_by_email"
-    t.index ["assignee_email", "status", "due_on"], name: "index_tasks_on_assignee_email_and_status_and_due_on"
+    t.string "assignee_emails", default: [], null: false, array: true
+    t.index ["assignee_emails"], name: "index_tasks_on_assignee_emails", using: :gin
     t.check_constraint "category::text = ANY (ARRAY['safety'::character varying, 'people'::character varying, 'operations'::character varying]::text[])", name: "tasks_category_allowed"
   end
 

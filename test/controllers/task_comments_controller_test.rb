@@ -2,7 +2,7 @@ require "test_helper"
 
 class TaskCommentsControllerTest < ActionDispatch::IntegrationTest
   setup do
-    @task = Task.create!(title: "Revisar equipo", assignee_email: "usuario@msindustrial.cl", creator_email: "fernando.gonzalez@msindustrial.cl")
+    @task = Task.create!(title: "Revisar equipo", assignee_emails: [ "usuario@msindustrial.cl" ], creator_email: "fernando.gonzalez@msindustrial.cl")
   end
 
   test "assignee can comment with server assigned author and escaped content" do
