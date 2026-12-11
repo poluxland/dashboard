@@ -2,7 +2,7 @@
   "name": "app",
   "private": "true",
   "resolutions": {
-    "nodemon/minimatch": "^11.0.1"
+    "nodemon/minimatch": "^11.0.8"
   },
   "dependencies": {
     "@napi-rs/canvas": "1.1.1",
