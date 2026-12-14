@@ -19,23 +19,25 @@ class PtmContingencyDeliveryTest < ActiveSupport::TestCase
     assert_includes mail.html_part.decoded, "/contingencias-ptm/#{report.id}"
   end
 
-  test "the weekly email includes only the previous week and goes out once on Monday in Chile" do
+  test "the weekly email includes the previous week and goes out once on Monday at 11 in Chile" do
     monday = Date.new(2026, 11, 30)
     create_report(monday - 8.days, "Fuera de la semana anterior")
     start = create_report(monday - 7.days, "Equipo del lunes")
-    finish = create_report(monday - 1.day, "Equipo del domingo")
     create_report(monday, "Fuera de la semana actual")
     zone = Time.find_zone!(PtmContingencyReport::ZONE)
 
     assert_no_difference "ActionMailer::Base.deliveries.size" do
       PtmContingencyWeeklyDelivery.dispatch_due(reference_time: zone.local(2026, 11, 29, 12), recipients: RECIPIENTS)
-      PtmContingencyWeeklyDelivery.dispatch_due(reference_time: zone.local(2026, 11, 30, 7, 59), recipients: RECIPIENTS)
-      PtmContingencyWeeklyDelivery.dispatch_due(reference_time: zone.local(2026, 11, 30, 8),
+      PtmContingencyWeeklyDelivery.dispatch_due(reference_time: zone.local(2026, 11, 30, 10, 59), recipients: RECIPIENTS)
+      PtmContingencyWeeklyDelivery.dispatch_due(reference_time: zone.local(2026, 11, 30, 11),
         recipients: RECIPIENTS, start_on: "2026-12-07")
     end
+    finish = travel_to(zone.local(2026, 11, 30, 9, 15)) do
+      create_report(monday - 1.day, "Equipo del domingo")
+    end
     assert_difference "ActionMailer::Base.deliveries.size", 1 do
-      PtmContingencyWeeklyDelivery.dispatch_due(reference_time: zone.local(2026, 11, 30, 8), recipients: RECIPIENTS)
-      PtmContingencyWeeklyDelivery.dispatch_due(reference_time: zone.local(2026, 11, 30, 9), recipients: RECIPIENTS)
+      PtmContingencyWeeklyDelivery.dispatch_due(reference_time: zone.local(2026, 11, 30, 11), recipients: RECIPIENTS)
+      PtmContingencyWeeklyDelivery.dispatch_due(reference_time: zone.local(2026, 11, 30, 12), recipients: RECIPIENTS)
     end
     mail = ActionMailer::Base.deliveries.last
     assert_equal RECIPIENTS, mail.to
