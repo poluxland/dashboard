@@ -8,7 +8,8 @@
   <%= form_with model: @truck, url: departure_pmm_truck_path(@truck), method: :patch do |form| %>
     <div class="mb-3">
       <%= form.label :salida, "Hora de salida", class: "form-label" %>
-      <%= form.time_field :salida, value: @departure_time, required: true, class: "form-control w-auto" %>
+      <%= form.time_field :salida, value: @departure_time || pmm_time(@truck.salida), required: true, class: "form-control w-auto" %>
+      <%= render "next_day_departure", form: form %>
     </div>
     <%= form.submit "Registrar salida", class: "btn btn-primary" %>
     <%= link_to "Volver", pmm_trucks_path, class: "btn btn-outline-secondary" %>

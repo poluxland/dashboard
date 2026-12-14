@@ -95,7 +95,7 @@ class PmmTrucksController < ApplicationController
         return redirect_to pmm_trucks_path, alert: "El camión ya no está en planta.", status: :see_other
       end
 
-      @truck.salida = params.expect(pmm_truck: [ :salida ])[:salida]
+      @truck.assign_attributes(params.expect(pmm_truck: [ :salida, :next_day_departure ]))
       if @truck.save(context: :departure)
         redirect_to pmm_trucks_path, notice: "Salida registrada.", status: :see_other
       else

@@ -52,6 +52,14 @@ class PmmTrucksTest < ActionDispatch::IntegrationTest
     assert truck.reload.pending?
 
     patch departure_pmm_truck_path(truck), params: { pmm_truck: { salida: "00:10", patente: "ALTERADA" } }
+    assert_response :unprocessable_entity
+    assert_select ".alert-danger", text: /La salida es anterior a la llegada/
+    assert_select "input[type=time][value='00:10']"
+    assert_select "input[type=checkbox][name='pmm_truck[next_day_departure]']"
+    assert truck.reload.pending?
+    assert_nil truck.salida
+
+    patch departure_pmm_truck_path(truck), params: { pmm_truck: { salida: "00:10", next_day_departure: "1", patente: "ALTERADA" } }
     assert_redirected_to pmm_trucks_path
     assert_equal 20, truck.reload.wait
     assert_equal "XY1234", truck.patente
@@ -63,6 +71,32 @@ class PmmTrucksTest < ActionDispatch::IntegrationTest
     patch departure_pmm_truck_path(truck), params: { pmm_truck: { salida: "01:30" } }
     assert_redirected_to pmm_trucks_path
     assert_equal "00:10", truck.reload.salida.strftime("%H:%M")
+  end
+
+  test "truck creation and editing require confirmation before assuming an overnight departure" do
+    fields = valid_fields.merge(llegada: "09:51", salida: "01:02")
+    assert_no_difference "PmmTruck.count" do
+      post pmm_trucks_path, params: { pmm_truck: fields }
+    end
+    assert_response :unprocessable_entity
+    assert_select "input[name='pmm_truck[salida]'][value='01:02']"
+
+    post pmm_trucks_path, params: { pmm_truck: fields.merge(salida: "13:02") }
+    truck = PmmTruck.find_by!(patente: "XY1234")
+    assert_equal 191, truck.wait
+
+    sign_in_with_google
+    patch pmm_truck_path(truck), params: { pmm_truck: { salida: "01:02", next_day_departure: "0" } }
+    assert_response :unprocessable_entity
+    assert_equal 191, truck.reload.wait
+
+    patch pmm_truck_path(truck), params: { pmm_truck: { llegada: "23:50", salida: "00:20", next_day_departure: "1" } }
+    assert_redirected_to pmm_truck_path(truck)
+    assert_equal 30, truck.reload.wait
+
+    patch pmm_truck_path(truck), params: { pmm_truck: { motive: "Revisión del registro" } }
+    assert_redirected_to pmm_truck_path(truck)
+    assert_equal 30, truck.reload.wait
   end
 
   test "the public truck list separates on-site and dispatched records and orders by departure" do
@@ -153,7 +187,7 @@ class PmmTrucksTest < ActionDispatch::IntegrationTest
       assert_not_includes contents, "Creador Prueba"
     end
 
-    patch departure_pmm_truck_path(truck), params: { pmm_truck: { salida: "00:10" } }
+    patch departure_pmm_truck_path(truck), params: { pmm_truck: { salida: "00:10", next_day_departure: "1" } }
     assert_redirected_to pmm_trucks_path
     assert_equal creator, truck.reload.created_by_email
     assert_nil truck.updated_by_email
@@ -166,7 +200,7 @@ class PmmTrucksTest < ActionDispatch::IntegrationTest
     assert_redirected_to pmm_trucks_path
     assert_equal(-480, old.reload.wait)
 
-    patch departure_pmm_truck_path(@legacy), params: { pmm_truck: { salida: "00:00" } }
+    patch departure_pmm_truck_path(@legacy), params: { pmm_truck: { salida: "00:00", next_day_departure: "1" } }
     assert_redirected_to pmm_trucks_path
     assert_equal 960, @legacy.reload.wait
     refute @legacy.pending?
@@ -186,7 +220,7 @@ class PmmTrucksTest < ActionDispatch::IntegrationTest
 
     get pmm_truck_path(truck)
     assert_response :success
-    patch pmm_truck_path(truck), params: { pmm_truck: { salida: "00:10" } }
+    patch pmm_truck_path(truck), params: { pmm_truck: { salida: "00:10", next_day_departure: "1" } }
     assert_redirected_to pmm_truck_path(truck)
     assert_equal 20, truck.reload.wait
     refute truck.pending?

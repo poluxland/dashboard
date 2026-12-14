@@ -6,7 +6,11 @@
     <div class="col-sm-4"><%= form.label :pmm_material_id, "Materia prima", class: "form-label" %><%= form.collection_select :pmm_material_id, @materials, :id, :nombre, { include_blank: "Seleccionar" }, required: true, class: "form-select" %></div>
     <div class="col-sm-4"><%= form.label :tipo, "Tipo", class: "form-label" %><%= form.select :tipo, (PmmTruck::TYPES + [ @truck.tipo ]).compact_blank.uniq, { include_blank: "Seleccionar" }, required: true, class: "form-select" %></div>
     <div class="col-sm-4"><%= form.label :llegada, "Llegada", class: "form-label" %><%= form.time_field :llegada, value: pmm_time(@truck.llegada), required: true, class: "form-control" %></div>
-    <div class="col-sm-4"><%= form.label :salida, "Salida", class: "form-label" %><%= form.time_field :salida, value: (pmm_time(@truck.salida) unless @truck.pending?), class: "form-control" %></div>
+    <div class="col-sm-4">
+      <%= form.label :salida, "Salida", class: "form-label" %>
+      <%= form.time_field :salida, value: (pmm_time(@truck.salida) unless @truck.pending?), class: "form-control" %>
+      <%= render "next_day_departure", form: form %>
+    </div>
     <div class="col-sm-4"><%= form.label :llamada, "Llamada", class: "form-label" %><%= form.time_field :llamada, value: pmm_time(@truck.llamada), class: "form-control" %></div>
     <div class="col-sm-4"><%= form.label :cause, "Causa", class: "form-label" %><%= form.select :cause, (PmmTruck::CAUSES + [ @truck.cause ]).compact_blank.uniq, { include_blank: "Seleccionar" }, class: "form-select" %></div>
     <div class="col-sm-4"><%= form.label :number, "Número", class: "form-label" %><%= form.number_field :number, class: "form-control" %></div>

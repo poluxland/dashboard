@@ -3,9 +3,10 @@ class PmmTruck < ApplicationRecord
   TYPES = [ "Plano", "BRU", "Batea 20", "Batea 40", "Silo", "Otro" ].freeze
   CAUSES = [ "Normal", "Masivo", "Paisas colación", "Paisas cambio turno", "sin BRU", "BRU sin caídas",
             "Falla Cargador frontal", "Exceso puntos de atención", "Sobrestock", "Otros" ].freeze
-  INPUTS = %i[fecha pmm_material_id tipo llegada llamada salida patente cause motive number other].freeze
+  INPUTS = %i[fecha pmm_material_id tipo llegada llamada salida next_day_departure patente cause motive number other].freeze
 
   self.skip_time_zone_conversion_for_attributes = %i[llegada llamada salida]
+  attribute :next_day_departure, :boolean, default: false
 
   belongs_to :pmm_material
   validates :patente, :fecha, :llegada, :tipo, presence: true, on: :capture
@@ -13,6 +14,7 @@ class PmmTruck < ApplicationRecord
   normalizes :patente, with: ->(value) { value.strip.upcase }
 
   before_validation :set_wait, on: %i[capture departure], if: :update_wait?
+  validate :confirm_next_day_departure, on: %i[capture departure], if: :update_wait?
 
   scope :measured, -> { where(finished: true).or(where(finished: nil, wait: 1..)) }
   scope :on_site, ->(today) { where(finished: false).or(where(finished: nil, wait: ..1, fecha: today)) }
@@ -33,6 +35,12 @@ class PmmTruck < ApplicationRecord
 
   def update_wait?
     validation_context == :departure || new_record? || will_save_change_to_llegada? || will_save_change_to_salida?
+  end
+
+  def confirm_next_day_departure
+    return unless llegada && salida && salida < llegada && !next_day_departure
+
+    errors.add(:base, "La salida es anterior a la llegada. Corrige la hora o confirma que el camión salió al día siguiente.")
   end
 
   def set_wait
