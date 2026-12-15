@@ -29,6 +29,26 @@ class TasksControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "Fernando can open another user's card from the board and comment" do
+    admin = "fernando.gonzalez@msindustrial.cl"
+    sign_in_with_google(email: admin)
+
+    %w[status plant category].each do |group|
+      get tasks_path, params: { group_by: group, assignee: @task.assignee_emails.first }
+      assert_select "article a.stretched-link[href=?]", task_path(@task), count: 1
+      assert_select "article a.position-relative.z-2[href=?]", edit_task_path(@task)
+      assert_select "article[draggable=true] a.stretched-link[draggable=false]" if group == "status"
+    end
+
+    get task_path(@task)
+    assert_select "form[action=?] textarea", task_comments_path(@task)
+    post task_comments_path(@task), params: { task_comment: { body: "¿Cómo va la inspección?" } }
+    assert_response :see_other
+    assert_equal admin, @task.comments.sole.author_email
+    follow_redirect!
+    assert_select "ol li", text: /¿Cómo va la inspección\?/
+  end
+
   test "a shared task appears once per assignee and access follows assignment edits" do
     admin = "jose.jerez@msindustrial.cl"
     first = "usuario@msindustrial.cl"
