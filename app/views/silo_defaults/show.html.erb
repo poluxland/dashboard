@@ -2,7 +2,7 @@
   <div class="col-lg-8 col-xl-6">
     <%= link_to "Volver a reportes", envasadora_reports_path, class: "d-inline-block mb-3" %>
     <h1 class="h3">Configurar silos</h1>
-    <p class="text-body-secondary">Elige el cemento que aparecerá en cada silo en los nuevos reportes de José Jerez, Supervisor de Envasadora y Fernando González. Las tres cuentas comparten esta configuración y pueden cambiar el cemento para un turno sin modificarla.</p>
+    <p class="text-body-secondary">Elige el cemento que aparecerá en cada silo en los nuevos reportes de José Jerez, Supervisor de Envasadora y Fernando González. Las tres cuentas comparten esta configuración. Los reportes guardados conservan sus cementos originales.</p>
 
     <%= form_with url: silo_defaults_path, scope: :silos, method: :patch, class: "card" do |form| %>
       <div class="card-body">

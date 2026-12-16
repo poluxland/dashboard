@@ -23,6 +23,11 @@ class EnvasadoraReportsController < ApplicationController
   def create
     @report = EnvasadoraReport.new(new_report_attributes.merge(params.require(:envasadora_report).permit(*EnvasadoraReport::INPUT_FIELDS).to_h))
     @report.author_email = current_user[:email]
+    if params[:displayed_cements].present? && params[:displayed_cements] != @report.values_at(*EnvasadoraReport::SILO_CEMENT_FIELDS).join("|")
+      @report.errors.add(:base, "Cambió la configuración de silos. Revisa los cementos actualizados y vuelve a guardar.")
+      return render :new, status: :unprocessable_entity
+    end
+
     if @report.save
       redirect_to @report, notice: "Reporte guardado. Revisa los totales y envía el correo."
     else

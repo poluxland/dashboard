@@ -91,12 +91,12 @@ class EnvasadoraReportsControllerTest < ActionDispatch::IntegrationTest
     assert_select "th", text: "Sacos descartados Ventomatic"
   end
 
-  test "form defaults save preview and email use selected cement and exact record" do
+  test "form defaults save preview and email use configured cement and exact record" do
     sign_in_with_google
     get new_envasadora_report_path
     assert_response :success
-    assert_select 'select[name="envasadora_report[silo19_cement]"] option[selected]', text: "Extra"
-    assert_select 'select[name="envasadora_report[silo20_cement]"] option[selected]', text: "Ultra"
+    assert_select 'td[data-field="silo19_cement"]', text: "Extra"
+    assert_select 'td[data-field="silo20_cement"]', text: "Ultra"
     assert_difference "EnvasadoraReport.count" do
       assert_no_difference "ActionMailer::Base.deliveries.size" do
         post envasadora_reports_path, params: { envasadora_report: @attributes.merge(author_email: "forged@example.com", sent_at: Time.current) }
@@ -110,15 +110,15 @@ class EnvasadoraReportsControllerTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_response :success
     assert_select "h1", "Reporte envasadora"
-    another = EnvasadoraReport.create!(@attributes.merge(silo19_cement: "Extra", author_email: report.author_email))
+    another = EnvasadoraReport.create!(@attributes.merge(silo19_cement: "HPM", author_email: report.author_email))
     assert_difference "ActionMailer::Base.deliveries.size", 1 do
       post send_email_envasadora_report_path(report)
     end
     mail = ActionMailer::Base.deliveries.last
     assert_equal "Reporte envasadora — #{report.date} — #{report.turno}", mail.subject
     assert_equal report.recipients.sort, mail.to.sort
-    assert_includes mail.text_part.decoded, "19 (HPM)"
-    assert_includes mail.html_part.decoded, "HPM"
+    assert_includes mail.text_part.decoded, "19 (Extra)"
+    assert_includes mail.html_part.decoded, "19 (Extra)"
     assert_includes mail.html_part.decoded, "2.000"
     assert_includes mail.text_part.decoded, "2.000"
     assert_not_includes mail.html_part.decoded, "2000,00"
@@ -205,14 +205,17 @@ class EnvasadoraReportsControllerTest < ActionDispatch::IntegrationTest
     report = EnvasadoraReport.create!(@attributes.merge(author_email: "usuario@msindustrial.cl"))
     get edit_envasadora_report_path(report)
     assert_response :success
-    patch envasadora_report_path(report), params: { envasadora_report: { silo19_cement: "Ultra" } }
-    assert_equal "Ultra", report.reload.silo19_cement
+    patch envasadora_report_path(report), params: { envasadora_report: { silo19_cement: "Ultra", silo19a: 8 } }
+    assert_equal "HPM", report.reload.silo19_cement
+    assert_equal 8, report.silo19a
     report.update!(sent_at: Time.current)
-    patch envasadora_report_path(report), params: { envasadora_report: { silo19_cement: "Extra" } }
-    assert_equal "Ultra", report.reload.silo19_cement
+    patch envasadora_report_path(report), params: { envasadora_report: { silo19_cement: "Extra", silo19a: 9 } }
+    assert_equal "HPM", report.reload.silo19_cement
+    assert_equal 8, report.silo19a
     report.update!(sent_at: nil, author_email: "other@msindustrial.cl")
-    patch envasadora_report_path(report), params: { envasadora_report: { silo19_cement: "Extra" } }
-    assert_equal "Ultra", report.reload.silo19_cement
+    patch envasadora_report_path(report), params: { envasadora_report: { silo19_cement: "Extra", silo19a: 9 } }
+    assert_equal "HPM", report.reload.silo19_cement
+    assert_equal 8, report.silo19a
   end
 
   test "only author can send" do

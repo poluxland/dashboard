@@ -22,8 +22,10 @@ ingresados se conservan al corregir errores; editar un reporte mantiene sus dato
 
 En **Configurar silos**, José Jerez, Supervisor de Envasadora y Fernando González
 comparten y pueden editar el cemento inicial de cada silo para sus próximos
-reportes. Las demás cuentas mantienen los cementos iniciales indicados abajo. Cambiar un cemento durante un turno solo afecta
-a ese reporte. Los reportes anteriores conservan su selección.
+reportes. Las demás cuentas mantienen los cementos iniciales indicados abajo.
+Los cementos son de solo lectura en el formulario. **Configurar silos** abre otra
+pestaña. Al volver al reporte nuevo se actualizan los cementos sin perder las
+medidas. Los reportes guardados conservan sus cementos incluso al editarlos.
 
 ## Cálculos
 

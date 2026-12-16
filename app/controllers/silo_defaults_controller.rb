@@ -3,6 +3,10 @@ class SiloDefaultsController < ApplicationController
 
   def show
     @defaults = SiloDefault.for_user(current_user[:email])
+    respond_to do |format|
+      format.html
+      format.json { render json: @defaults }
+    end
   end
 
   def update

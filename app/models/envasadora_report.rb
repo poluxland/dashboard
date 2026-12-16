@@ -43,7 +43,7 @@ class EnvasadoraReport < ApplicationRecord
   REQUIRED_NUMERIC_FIELDS = (FIELDS.select { |field| field["kind"] == "number" }.map { |field| field["name"] } +
                              SILOS.values.flat_map { |silo| silo[:readings] }).freeze
   SILO_CEMENT_FIELDS = SILOS.keys.map { |id| "silo#{id}_cement" }.freeze
-  INPUT_FIELDS = (FIELDS.map { |f| f.fetch("name") } + SILOS.values.flat_map { |s| s[:readings] } + SILO_CEMENT_FIELDS + BAG_FIELDS.keys + %w[date turno observations]).freeze
+  INPUT_FIELDS = (FIELDS.map { |f| f.fetch("name") } + SILOS.values.flat_map { |s| s[:readings] } + BAG_FIELDS.keys + %w[date turno observations]).freeze
 
   DECIMAL_FIELDS = (SILOS.values.flat_map { |silo| silo[:readings] } +
     GROUPS.values_at("Stock", "Despacho").flatten.map { |field| field["name"] } +
