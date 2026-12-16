@@ -168,7 +168,7 @@
         <!-- Menú Mantenimiento -->
         <li class="nav-item dropdown">
           <a
-            class="nav-link dropdown-toggle <%= 'active' if %w[ots mantenciones tpt_imports].include?(controller_name) && action_name != 'graficos' %>"
+            class="nav-link dropdown-toggle <%= 'active' if %w[ots mantenciones tpt_imports shift_simulator].include?(controller_name) && action_name != 'graficos' %>"
             href="#"
             id="mantenimientoDropdown"
             role="button"
@@ -179,6 +179,8 @@
           </a>
 
           <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="mantenimientoDropdown">
+            <li><%= link_to "Simulador de indicadores", shift_simulator_path, class: class_names("dropdown-item", active: controller_name == "shift_simulator") %></li>
+            <li><hr class="dropdown-divider"></li>
             <li>
               <%= link_to "OTs año", ots_path(current_year: 1), class: "dropdown-item", data: { turbo: false } %>
             </li>

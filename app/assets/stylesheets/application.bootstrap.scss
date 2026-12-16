@@ -310,3 +310,16 @@
     }
   }
 }
+
+.shift-lab {
+  max-width: 1160px;
+  font-variant-numeric: tabular-nums;
+  .shift-calculation { background: #eff6fb; color: #193e5b; }
+  output { color: #086961; }
+  .shift-equation { white-space: pre-line; }
+  .shift-running { background: #0a8078; }
+  .shift-pauses { background: #e6a125; }
+  .shift-failures { background: #c34d49; }
+  [data-shift-simulator-target="segment"] { height: 1rem; }
+  span > i { display: inline-block; width: .65rem; height: .65rem; border-radius: 50%; }
+}
