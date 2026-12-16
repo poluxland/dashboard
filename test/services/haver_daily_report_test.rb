@@ -13,6 +13,11 @@ class HaverDailyReportTest < ActiveSupport::TestCase
     add_report(day, "TT", at: cutoff + 30.minutes, sacks: 9000, hours: 4)
     add_report(day, "TN", at: cutoff + 1.hour, sacks: 0, hours: 0)
 
+    source = TptImport.create!(filename: "vorne.xlsx", author_email: "test@msindustrial.cl")
+    add_event(source, day, "Cinta", 60, at: cutoff - 1.hour)
+    source.tpt_events.create!(started_at: Time.utc(2026, 11, 18, 13), duration_seconds: 5.hours.to_i,
+      impact: "No programada", reason: "Externo", production_state: "Estado", created_at: cutoff - 1.hour,
+      source_row: 99, source_fingerprint: SecureRandom.hex)
     report = HaverDailyReport.new(scheduled_at: cutoff)
     assert_equal %w[TM TT TN], report.shifts.pluck(:shift)
     assert_equal [ true, true, false ], report.shifts.pluck(:received)
@@ -21,13 +26,13 @@ class HaverDailyReportTest < ActiveSupport::TestCase
     assert_equal "En curso al corte · cierra 06:00", report.shifts.last[:status]
     assert_nil report.shifts.last[:good_bags]
     assert_equal [ 300, 350, 350, 300 ], report.periods.map { |period| period[:totals][:tons] }
-    assert_in_delta 50, report.periods.first[:totals][:rate]
+    assert_in_delta 30, report.periods.first[:totals][:rate]
     assert_equal "2 de 3 turnos al corte", report.full_day[:coverage]
     assert_equal day..day, report.full_day[:range]
-    assert_in_delta 50, report.full_day[:totals][:rate]
+    assert_in_delta 30, report.full_day[:totals][:rate]
     assert_equal (day - 6)..day, report.production_range
     assert_equal [ day - 1, day ], report.production_by_day.pluck(:date)
-    assert_equal({ date: day, tons: 300.0, rate: 50.0 }, report.production_by_day.last)
+    assert_equal({ date: day, tons: 300.0, rate: 30.0 }, report.production_by_day.last)
   end
 
   test "Monday uses the latest scheduled turns across the weekend" do
@@ -105,11 +110,14 @@ class HaverDailyReportTest < ActiveSupport::TestCase
     assert_operator image.body.decoded.bytesize, :>, 1000
     assert_includes message.html_part.decoded, image.url
     assert_includes message.text_part.decoded, "29/10 · Producción 200 t · Rendimiento 50 t/h"
+    assert_includes message.text_part.decoded, "Indicadores estimados"
+    assert_includes message.html_part.decoded, "Turnos con indicadores estimados"
+    assert_includes message.text_part.decoded, "15 %"
     assert_not_includes message.text_part.decoded, "30/10 · Producción"
     assert_includes message.text_part.decoded, "Del 28/10 al 03/11"
   end
 
-  test "Pareto includes 30 days of reported detentions and omits Missing Reason" do
+  test "Pareto includes 30 days of reported detentions including Missing Reason" do
     day = Date.new(2026, 11, 18)
     start = day - 29
     cutoff = HaverDailyReport.cutoff_for(day.next_day)
@@ -124,9 +132,9 @@ class HaverDailyReportTest < ActiveSupport::TestCase
     report = HaverDailyReport.new(scheduled_at: cutoff)
     assert_equal start..day, report.pareto_range
     assert_equal day, report.pareto_last_date
-    assert_equal [ "Falla en cinta", "Revisión" ], report.pareto_causes.pluck(:label)
-    assert_equal [ 30, 15 ], report.pareto_causes.pluck(:minutes)
-    assert_in_delta 66.6667, report.pareto_causes.first[:cumulative]
+    assert_equal [ "Falla sin causa registrada", "Falla en cinta", "Revisión" ], report.pareto_causes.pluck(:label)
+    assert_equal [ 150, 30, 15 ], report.pareto_causes.pluck(:minutes)
+    assert_in_delta 100.0 * 150 / 195, report.pareto_causes.first[:cumulative]
     assert_equal 100, report.pareto_causes.last[:cumulative]
 
     message = HaverDailyMailer.report(scheduled_at: cutoff, test: true).message
@@ -136,7 +144,7 @@ class HaverDailyReportTest < ActiveSupport::TestCase
     assert image.body.decoded.start_with?(HaverEmailChart::PNG_SIGNATURE)
     assert_includes message.html_part.decoded, image.url
     assert_includes message.text_part.decoded, "Falla en cinta · 30 min"
-    assert_no_match(/missing reason/i, message.text_part.decoded)
+    assert_includes message.text_part.decoded, "Falla sin causa registrada · 150 min"
   end
 
   test "worker uses Chilean 05:00 in both seasons and sends a weekday slot once" do

@@ -30,14 +30,14 @@ Sin producción Haver informada en este período.
 <% end -%>
 
 PARETO DE DETENCIONES HAVER · ÚLTIMOS 30 DÍAS
-Del <%= @report.pareto_range.begin.strftime("%d/%m") %> al <%= @report.pareto_range.end.strftime("%d/%m") %> · detenciones con causa informada en turnos con producción Haver
+Del <%= @report.pareto_range.begin.strftime("%d/%m") %> al <%= @report.pareto_range.end.strftime("%d/%m") %> · detenciones registradas en turnos con producción Haver
 <% if @report.pareto_last_date -%>
 Último día con detenciones consideradas <%= @report.pareto_last_date.strftime("%d/%m") %>.
 <% @report.pareto_causes.each do |cause| -%>
 <%= cause[:label] %> · <%= dashboard_number(cause[:minutes], suffix: " min") %> · <%= dashboard_number(cause[:cumulative], suffix: "% acumulado") %>
 <% end -%>
 <% else -%>
-Sin detenciones con causa informada en este período.
+Sin detenciones registradas en este período.
 <% end -%>
 
 KPI ACUMULADOS
@@ -52,5 +52,5 @@ KPI ACUMULADOS
 <% end -%>
 
 <% end -%>
-Ideal Haver <%= dashboard_number(@report.ideal, suffix: " t/h") %>. El guion indica un dato ausente o un indicador que no se puede calcular.
+Las horas efectivas se obtienen restando fallas y detenciones operacionales del turno. Sin Vorne se usan las horas Haver declaradas y se estiman fallas equivalentes al 15 % del tiempo de operación. Si faltan horas válidas o se supera el turno, se divide su duración por 1,15 para estimar la operación. Con cobertura parcial solo se descuentan las detenciones registradas. Ideal Haver <%= dashboard_number(@report.ideal, suffix: " t/h") %>. El guion indica un dato ausente o un indicador que no se puede calcular.
 <%= haver_dashboard_url %>

@@ -14,6 +14,7 @@ class HaverDailyReport
     [ "Sacos descartados", :discarded_bags, "", 0 ]
   ].freeze
   TOTAL_METRICS = SHIFT_METRICS.first(2).concat([
+    [ "Turnos con indicadores estimados", :missing_vorne, "", 0 ],
     [ "Rendimiento sobre ideal", :performance, "%", 1 ],
     [ "Disponibilidad", :availability, "%", 1 ],
     [ "Confiabilidad", :reliability, "%", 1 ],
@@ -64,7 +65,9 @@ class HaverDailyReport
     @shifts = slots.map do |date, shift|
       recorded = recent_reports[[ date, shift ]]
       metrics = by_shift[[ date, shift ]] || idle_metrics(recorded)
-      metrics.merge(date: date, shift: shift, status: shift_status(date, shift, recorded),
+      status = shift_status(date, shift, recorded)
+      status += " · Indicadores estimados" if metrics[:missing_vorne].to_i.positive?
+      metrics.merge(date: date, shift: shift, status: status,
                     received: recorded.present?, comment: recorded&.value_for_analytics("comentarios_haver"))
     end
     @full_day = summarize_day(last_report_date, candidates, recent_reports, dashboard)
@@ -97,8 +100,7 @@ class HaverDailyReport
 
   def load_pareto(last_date)
     @pareto_range = (last_date - (PARETO_DAYS - 1))..last_date
-    filters = { from: pareto_range.begin.iso8601, to: pareto_range.end.iso8601, reported_before: cutoff,
-                include_missing_reason: "0" }
+    filters = { from: pareto_range.begin.iso8601, to: pareto_range.end.iso8601, reported_before: cutoff, exclude_unscheduled: "0" }
     dashboard = EnvasadoraDashboard.new(filters, default_source: "haver", only_producing: true).call
     @pareto_causes = dashboard.pareto
     @pareto_last_date = dashboard.rows.filter_map { |row| row[:date] if row[:downtime_seconds].positive? }.max

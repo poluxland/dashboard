@@ -15,6 +15,15 @@ class HaverDashboardTest < ActiveSupport::TestCase
     HaverDashboard.new(period: "7", ideal: ideal)
   end
 
+  test "Missing Reason counts toward downtime and reliability like a diagnosed failure" do
+    TptEvent.find_by!(reason: "Cintas Haver").update!(reason: "Missing Reason")
+    summary = dashboard.totals
+    assert_in_delta 1, summary[:failure_hours]
+    assert_in_delta 80, summary[:reliability]
+    assert_in_delta 100.0 * 4 / 6, summary[:availability]
+    assert_in_delta 50, summary[:rate]
+  end
+
   test "quality subtracts broken and discarded bags from reported good production" do
     @report.update!(sacos_descartados_haver: 120, sacos_no_reconocidos_haver: 52)
     summary = dashboard.totals
@@ -84,16 +93,17 @@ class HaverDashboardTest < ActiveSupport::TestCase
     assert_nil dashboard.totals[:oee]
   end
 
-  test "uses scheduled shift hours for availability and supervisor hours for reliability" do
+  test "uses scheduled time less recorded downtime regardless of declared hours" do
     TptEvent.where(impact: "Parada planificada").delete_all
     TptEvent.find_by!(impact: "Correr").update!(duration_seconds: 3600)
     summary = dashboard.totals
     assert_in_delta 6, summary[:available_hours]
     assert_in_delta 100 * 5.0 / 6, summary[:availability]
-    assert_in_delta 80, summary[:reliability]
+    assert_in_delta 100 * 5.0 / 6, summary[:reliability]
+    assert_in_delta 40, summary[:rate]
+    assert_equal 1, summary[:partial_vorne]
     @report.update!(horas_haver: 3)
-    assert_in_delta 75, dashboard.totals[:reliability]
-    assert_in_delta 100 * 5.0 / 6, dashboard.totals[:availability]
+    assert_equal summary, dashboard.totals
   end
 
   test "excludes shifts without Haver production from table charts and totals" do
@@ -137,8 +147,11 @@ class HaverDashboardTest < ActiveSupport::TestCase
     copy.assign_attributes(date: @date - 1, prodhaver: 2000, sacos_rotos_haver: 200, horas_haver: 1)
     copy.save!
     assert_in_delta 2, dashboard.totals[:broken]
-    assert_in_delta 50, dashboard.totals[:rate]
-    assert_in_delta (13 - 1 - 1.15) / 13 * 100, dashboard.totals[:availability]
+    TptImport.first.tpt_events.create!(started_at: Time.utc(2026, 11, 13, 6), duration_seconds: 7.hours.to_i,
+      impact: "Correr", reason: "Running Normally", production_state: "Estado", source_row: 98, source_fingerprint: SecureRandom.hex)
+    assert_in_delta 250.0 / 11, dashboard.totals[:rate]
+    assert_in_delta 11.0 / 13 * 100, dashboard.totals[:availability]
+    assert_in_delta 11.0 / 12 * 100, dashboard.totals[:reliability]
   end
 
   test "rejects invalid filters and negative or fractional bag counts" do
@@ -149,51 +162,83 @@ class HaverDashboardTest < ActiveSupport::TestCase
     assert_not @report.valid?
   end
 
-  test "estimates missing Vorne failures from declared operation and weights period totals" do
+  test "estimates missing shifts and weights their times with recorded shifts" do
     copy = @report.dup
     copy.assign_attributes(date: @date - 1, horas_haver: 2)
     copy.save!
     result = dashboard
-    estimated = result.shifts.find { |row| row[:date] == copy.date }
-    assert_in_delta 100 / 1.15, estimated[:reliability]
-    assert_in_delta 0.3, estimated[:estimated_failure_hours]
-    assert_equal 1, estimated[:estimated_reliability_count]
-    assert_in_delta 6.0 / 7.3 * 100, result.totals[:reliability]
-    assert_equal 1, result.totals[:estimated_reliability_count]
-    assert_in_delta (13 - 1 - 1.3) / 13 * 100, result.totals[:availability]
+    missing = result.shifts.find { |row| row[:date] == copy.date }
+    assert_in_delta 100, missing[:rate]
+    assert_in_delta 100 / 1.15, missing[:reliability]
+    assert_in_delta 200.0 / 7, missing[:availability]
+    assert_in_delta 0.3, missing[:estimated_failure_hours]
+    assert_in_delta 4.7, missing[:operational_stop_hours]
+    assert_equal 1, result.totals[:missing_vorne]
+    assert_in_delta 400, result.totals[:tons]
+    assert_in_delta 400.0 / 6, result.totals[:rate]
+    assert_in_delta 600.0 / 7.3, result.totals[:reliability]
+    assert_in_delta 600.0 / 13, result.totals[:availability]
     assert result.totals[:oee].positive?
   end
 
-  test "keeps recorded zero failures and replaces estimates when Vorne arrives" do
+  test "estimates fit the shift even without valid declared hours and yield to real data" do
     TptEvent.delete_all
-    assert_equal 1, dashboard.totals[:estimated_reliability_count]
-    imported = TptImport.first
-    imported.tpt_events.create!(started_at: Time.utc(2026, 11, 14, 6), duration_seconds: 4 * 3600,
+    [ 0, 6 ].each do |hours|
+      @report.update!(horas_haver: hours)
+      summary = dashboard.totals
+      assert_in_delta 6 / 1.15, summary[:operating_hours]
+      assert_in_delta 100 / 1.15, summary[:availability]
+      assert_in_delta 100 / 1.15, summary[:reliability]
+      assert_in_delta 200 * 1.15 / 6, summary[:rate]
+      assert_in_delta 0, summary[:operational_stop_hours]
+      assert_empty dashboard.dashboard.pareto
+    end
+    TptImport.first.tpt_events.create!(started_at: Time.utc(2026, 11, 14, 6), duration_seconds: 6.hours.to_i,
       impact: "Correr", reason: "Running Normally", production_state: "Estado", source_row: 1, source_fingerprint: SecureRandom.hex)
-    assert_in_delta 100, dashboard.totals[:reliability]
-    assert_equal 0, dashboard.totals[:estimated_reliability_count]
-    assert_equal 0, dashboard.totals[:estimated_failure_hours]
+    summary = dashboard.totals
+    assert_equal 0, summary[:missing_vorne]
+    assert_equal 0, summary[:estimated_failure_hours]
+    assert_in_delta 100, summary[:reliability]
+    assert_in_delta 100, summary[:availability]
+    assert_in_delta 200.0 / 6, summary[:rate]
   end
 
-  test "cannot estimate without valid declared operation" do
-    TptEvent.delete_all
-    @report.update!(horas_haver: 0)
-    assert_nil dashboard.totals[:reliability]
-    assert_nil dashboard.totals[:availability]
-    assert_equal 0, dashboard.totals[:estimated_reliability_count]
+  test "LCA and PTM use the same effective time for an eight hour shift" do
+    date = Date.new(2026, 11, 16)
+    @report.update!(date: date, prodhaver: 15_600, horas_haver: 3)
+    source = TptImport.first
+    [ [ 0, 390, "Correr", "Running Normally" ], [ 390, 30, "Parada no planificada", "Missing Reason" ],
+      [ 410, 40, "No programada", "Colación" ], [ 450, 30, "Parada planificada", "Mantenimiento" ] ].each do |start, minutes, impact, reason|
+      source.tpt_events.create!(started_at: Time.utc(2026, 11, 16, 6) + start.minutes, duration_seconds: minutes * 60,
+        impact: impact, reason: reason, production_state: "Estado", source_row: start + 100, source_fingerprint: SecureRandom.hex)
+    end
+    PtmReport.create!(date: date, shift: "TM", production: 15_600, author_email: "test@msindustrial.cl",
+      ptm_events_attributes: [ { equipment: "Radimat", minutes: 30, stop_type: "failure" },
+        { equipment: "Radimat", minutes: 60, stop_type: "other" } ])
+    ptm = PtmDashboard.new(date_range: date..date)
+    haver = dashboard
+    summary = haver.totals
+    assert_includes haver.dashboard.pareto.pluck(:label), "Colación"
+    assert_in_delta 6.5, summary[:operating_hours]
+    assert_in_delta 1, summary[:operational_stop_hours]
+    assert_in_delta 0.5, summary[:failure_hours]
+    assert_in_delta 60, summary[:rate]
+    assert_in_delta 81.25, summary[:availability]
+    assert_in_delta 92.85714, summary[:reliability]
+    assert_in_delta ptm.totals[:rate], summary[:rate]
+    assert_in_delta ptm.totals[:available], summary[:availability]
+    assert_in_delta ptm.reliability, summary[:reliability]
   end
 
-  test "extra shifts use six hours and provisional downtime until Vorne is available" do
-    @report.update!(turno: "TN", horas_haver: 1.93)
+  test "a fully stopped extra shift has no hourly rate and counts overlapping stops once" do
+    @report.update!(turno: "TN")
+    TptImport.first.tpt_events.create!(started_at: Time.utc(2026, 11, 14, 21), duration_seconds: 7.hours.to_i,
+      impact: "No programada", reason: "Aseo", production_state: "Estado", source_row: 99, source_fingerprint: SecureRandom.hex)
     summary = dashboard.totals
     assert_in_delta 6, summary[:available_hours]
-    assert_in_delta (6 - 1.93 * 0.15) / 6 * 100, summary[:availability]
-    assert_in_delta 100 / 1.15, summary[:reliability]
-    imported = TptImport.first
-    imported.tpt_events.create!(started_at: Time.utc(2026, 11, 14, 21), duration_seconds: 3600,
-      impact: "Parada planificada", reason: "Intervención o Revisión", production_state: "Estado", source_row: 99, source_fingerprint: SecureRandom.hex)
-    assert_in_delta 100 * 5.0 / 6, dashboard.totals[:availability]
-    assert_equal 0, dashboard.totals[:estimated_reliability_count]
+    assert_in_delta 0, summary[:availability]
+    assert_nil summary[:rate]
+    assert_nil summary[:reliability]
   end
 
   test "reuses envasadora Pareto and excludes events from nonproducing shifts" do

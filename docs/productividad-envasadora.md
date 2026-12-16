@@ -46,18 +46,33 @@ en **Turnos, días y filtros adicionales**, con el mismo estilo desplegable de
 la sección de horarios y metodología. Los indicadores, gráficos y tablas siguen visibles. El aviso amarillo
 de duraciones negativas no se muestra aquí; esos eventos siguen excluidos.
 
-Missing Reason queda excluido por defecto del informe TPT completo, incluidos
-tiempos observados, cobertura, disponibilidad, MTBF, MTTR, Pareto y detalle.
-La casilla **Incluir Missing reason**, debajo de la opción de tiempo no programado,
-permite incorporarlo al aplicar filtros. La producción Haver no cambia. Excluir
-estas horas no las convierte en tiempo operativo; los eventos originales se
-conservan. Se reconoce la razón sin distinguir mayúsculas ni espacios extremos.
+Los eventos “Missing Reason” cuentan como fallas no planificadas en los indicadores
+de Envasadora, el Informe Haver y el correo diario. El Pareto los agrupa como
+**Falla sin causa registrada**. Se conserva el registro original de Vorne.
 
 TPT no proporciona una columna independiente de equipo y otra de diagnóstico de
 falla. Por eso se conserva su clasificación real sin inventar esa separación.
 Las causas restantes se agrupan en Otros para que el Pareto llegue al 100%.
 
-## Cálculos y límites
+## Informe Haver y correo diario de LCA
+
+En el Informe Haver y su correo se aplican las mismas fórmulas que en PTM (−F −O).
+Las horas efectivas son las programadas menos fallas y detenciones operacionales,
+incluido el mantenimiento y el tiempo «No programada» dentro del turno.
+Los intervalos superpuestos se descuentan una vez y se da prioridad a las fallas.
+La disponibilidad divide las horas efectivas por las programadas y la confiabilidad
+las divide por la suma de horas efectivas y fallas. Ambas se expresan en porcentaje.
+El rendimiento divide los sacos × 0,025 por las horas efectivas de los mismos turnos.
+Se usan los turnos con producción positiva. Cuando falta Vorne, se toman las horas
+Haver declaradas y se estiman fallas por el 15 % de la operación. Si la declaración
+falta, no es positiva o no deja espacio para las fallas, la operación se estima
+dividiendo la duración del turno por 1,15. El resto corresponde a paradas operacionales.
+Las estimaciones se identifican en el informe y el correo y se calculan al consultar,
+sin crear eventos. Al cargar Vorne se usan los registros disponibles en cada turno.
+El correo conserva su fecha de corte. Si la cobertura es parcial solo se restan
+las detenciones registradas. Los acumulados se calculan con las sumas del período.
+
+## Cálculos y límites de la vista estadística de Envasadora
 
 - Producción total: sacos Haver reportados. El promedio por turno incluye ceros
   declarados; un turno sin reporte es un dato ausente y no entra al promedio.

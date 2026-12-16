@@ -78,7 +78,7 @@ class EnvasadoraDashboardControllerTest < ActionDispatch::IntegrationTest
     assert_select ".alert-danger", text: /fechas válidas/
   end
 
-  test "Missing Reason is opt in and the checkbox follows the submitted filter" do
+  test "Missing Reason is always included as a failure" do
     sign_in_with_google
     measurements = EnvasadoraReport::SILOS.values.flat_map { |silo| silo[:readings] }.index_with { 10 }
     EnvasadoraReport.create!(measurements.merge(date: Date.new(2026, 10, 15), turno: "TM", prodhaver: 100, horas_haver: 2, author_email: "test@msindustrial.cl"))
@@ -87,12 +87,7 @@ class EnvasadoraDashboardControllerTest < ActionDispatch::IntegrationTest
     filters = { from: "2026-10-15", to: "2026-10-15" }
     get envasadora_dashboard_path, params: filters
     assert_response :success
-    assert_select "input[type=checkbox][name=include_missing_reason]:not([checked])", count: 1
-    assert_select "#envasadora-pareto-detail tbody", text: /Missing Reason/, count: 0
-    get envasadora_dashboard_path, params: filters.merge(include_missing_reason: "1")
-    assert_response :success
-    assert_select "input[type=checkbox][name=include_missing_reason][checked]", count: 1
-    assert_select "#envasadora-pareto-detail tbody", text: /Missing Reason/
-    assert_select "label[for=include_missing_reason]", "Incluir Missing reason"
+    assert_select "input[name=include_missing_reason]", count: 0
+    assert_select "#envasadora-pareto-detail tbody", text: /Falla sin causa registrada/
   end
 end

@@ -11,7 +11,7 @@ class EnvasadoraDashboard
   PARETO_MODES = { "reason" => "Razón TPT", "production_state" => "Estado de producción", "impact" => "Impacto" }.freeze
   PERIODS = { "7" => "Últimos 7 días", "30" => "Últimos 30 días", "month" => "Mes actual", "previous" => "Mes anterior", "all" => "Todo" }.freeze
 
-  attr_reader :from, :to, :period, :shifts, :weekdays, :source, :pareto_mode, :limit, :exclude_unscheduled, :include_missing_reason,
+  attr_reader :from, :to, :period, :shifts, :weekdays, :source, :pareto_mode, :limit, :exclude_unscheduled,
               :rows, :pareto, :charts, :production_title, :negative_count, :duplicate_report_count,
               :available_from, :available_to
 
@@ -24,7 +24,6 @@ class EnvasadoraDashboard
     @pareto_mode = PARETO_MODES.key?(@params["pareto"]) ? @params["pareto"] : "reason"
     @limit = @params.fetch("top", 10).to_i.clamp(5, 25)
     @exclude_unscheduled = @params.fetch("exclude_unscheduled", "1") == "1"
-    @include_missing_reason = @params["include_missing_reason"] == "1"
     @shifts = selected(@params["shifts"], SHIFTS)
     @weekdays = selected(@params["weekdays"], (1..7).map(&:to_s)).map(&:to_i)
     dates = [ EnvasadoraReport.minimum(:date), EnvasadoraReport.maximum(:date),
@@ -191,7 +190,6 @@ class EnvasadoraDashboard
     upper = windows.last[:finish]
     scope = TptEvent.all
     scope = scope.where(created_at: ..@reported_before) if @reported_before
-    scope = scope.where("LOWER(BTRIM(reason)) <> ?", "missing reason") unless @include_missing_reason
     scope.where(started_at: lower...upper).where("duration_seconds < 0").pluck(:started_at).each do |time|
       index = windows.bsearch_index { |row| row[:finish] > time }
       @negative_count += 1 if index && windows[index][:start] <= time
@@ -216,11 +214,14 @@ class EnvasadoraDashboard
   def add_segment(row, event, interval)
     seconds = (interval.last - interval.first).to_f
     row[:observed] << interval
-    running = event.impact == "Correr"
-    unscheduled = event.impact == "No programada"
+    missing_reason = event.reason.strip.casecmp?("Missing Reason")
+    impact = missing_reason ? "Parada no planificada" : event.impact
+    reason = missing_reason ? "Falla sin causa registrada" : event.reason
+    running = impact == "Correr"
+    unscheduled = impact == "No programada"
     row[:scheduled] << interval unless unscheduled
     row[:stopped] << interval unless running || unscheduled
-    if event.impact == "Parada no planificada" && interval.first < row[:planned_finish]
+    if impact == "Parada no planificada" && interval.first < row[:planned_finish]
       row[:failures] << [ interval.first, [ interval.last, row[:planned_finish] ].min ]
       row[:failure_ids] << event.id
       @failure_ids[event.id] = true
@@ -228,8 +229,9 @@ class EnvasadoraDashboard
     return if running || (@exclude_unscheduled && unscheduled)
     row[:selected_stops] << interval
     row[:event_ids] << event.id
-    row[:causes][event.reason] += seconds
-    group = @pareto_groups[event.public_send(@pareto_mode)]
+    row[:causes][reason] += seconds
+    label = { "reason" => reason, "impact" => impact, "production_state" => event.production_state }.fetch(@pareto_mode)
+    group = @pareto_groups[label]
     group[:seconds] += seconds
     group[:ids][event.id] = true
   end

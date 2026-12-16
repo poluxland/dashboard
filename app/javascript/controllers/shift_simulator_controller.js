@@ -17,34 +17,34 @@ export default class extends Controller {
 
   calculate() {
     const values = Object.fromEntries(this.inputTargets.map(input => [input.dataset.key, input.valueAsNumber]))
-    const { duration, pauses, failures, rate, weight } = values
+    const { duration, pauses, failures, bags } = values
     if (Object.values(values).some(value => !Number.isFinite(value) || value < 0)) {
       return this.invalid("Completa todos los campos con números iguales o mayores que cero.")
     }
-    if (!duration || !weight) return this.invalid("La duración y el peso por saco deben ser mayores que cero.")
+    if (!duration) return this.invalid("La duración del turno debe ser mayor que cero.")
     if (![duration, pauses, failures].every(Number.isSafeInteger)) {
       return this.invalid("Ingresa la duración y las paradas en minutos enteros.")
     }
+    if (!Number.isSafeInteger(bags)) return this.invalid("Ingresa una cantidad entera de sacos.")
     const running = duration - pauses - failures
     if (running < 0) {
       return this.invalid(`Las paradas suman ${fmt(pauses + failures)} min y el turno dura ${fmt(duration)} min. Revisa que no hayas contado un mismo minuto dos veces.`)
     }
 
-    const hourlyTons = rate * weight / 1000
-    const bags = running * rate / 60
-    const tons = bags * weight / 1000
-    if (!Number.isFinite(tons) || !Number.isFinite(hourlyTons)) return this.invalid("Revisa el ritmo de producción y el peso por saco.")
+    const tons = bags * 0.025
+    const hours = running / 60
+    const hourlyTons = hours > 0 ? tons / hours : null
 
     this.errorTarget.hidden = true
     this.resultsTarget.hidden = this.breakdownTarget.hidden = false
-    this.operationTarget.textContent = `${fmt(duration)} − ${fmt(pauses)} − ${fmt(failures)} = ${fmt(running)} min`
+    this.operationTarget.textContent = `${fmt(duration)} − ${fmt(failures)} − ${fmt(pauses)} = ${fmt(running)} min`
     const times = [running, pauses, failures]
     this.segmentTargets.forEach((segment, i) => { segment.style.width = (100 * times[i] / duration) + "%" })
     this.minutesTargets.forEach((label, i) => { label.textContent = fmt(times[i]) + " min" })
 
     const availability = percent(running / duration)
     this.showResult(0, availability,
-      `${fmt(running)} ÷ ${fmt(duration)} × 100 = ${availability}`,
+      `(${fmt(duration)} − ${fmt(failures)} − ${fmt(pauses)}) ÷ ${fmt(duration)} × 100 = ${availability}`,
       `El equipo operó ${fmt(running)} de los ${fmt(duration)} minutos del turno. Las paradas sumaron ${fmt(pauses + failures)} minutos.`)
 
     const base = running + failures
@@ -52,20 +52,30 @@ export default class extends Controller {
       const reliability = percent(running / base)
       this.showResult(1, reliability,
         `${fmt(running)} ÷ (${fmt(running)} + ${fmt(failures)}) × 100 = ${reliability}`,
-        `Al excluir ${fmt(pauses)} min de otras paradas, quedan ${fmt(base)} min. De ellos, ${fmt(failures)} min se perdieron por fallas.`)
+        `Al excluir ${fmt(pauses)} min de detenciones operacionales, quedan ${fmt(base)} min. De ellos, ${fmt(failures)} min se perdieron por fallas.`)
     } else {
       this.showResult(1, "Sin dato", `Base de cálculo = ${fmt(base)} min`,
-        base === 0 ? "Todas las horas se asignaron a otras paradas. No hay tiempo que evaluar." :
-          "El criterio de PTM solo considera turnos con producción positiva. En este ejemplo se produjeron 0 toneladas.")
+        base === 0 ? "Todas las horas se asignaron a detenciones operacionales. No hay tiempo que evaluar." :
+          "La confiabilidad en LCA y PTM solo considera turnos con producción positiva. En este ejemplo se produjeron 0 toneladas.")
     }
 
-    this.showResult(2, fmt(tons) + " t",
-      [
-        `${fmt(running)} min ÷ 60 ≈ ${fmt(running / 60)} h`,
-        `(${fmt(running)} ÷ 60) × ${fmt(rate)} ≈ ${fmt(bags)} sacos`,
-        `${fmt(bags)} × ${fmt(weight)} ÷ 1.000 ≈ ${fmt(tons)} t`
-      ].join("\n"),
-      `A este ritmo se producen ${fmt(hourlyTons)} toneladas por hora. En ${fmt(running)} minutos de operación se estiman ${fmt(tons)} toneladas.`)
+    const dividend = tons.toLocaleString("es-CL")
+    const steps = [
+      `${fmt(bags)} × 0,025 = ${dividend} t`,
+      `(${fmt(duration)} − ${fmt(failures)} − ${fmt(pauses)}) min ÷ 60 ≈ ${fmt(hours)} h`
+    ]
+    if (hourlyTons === null) {
+      this.showResult(2, "Sin dato", steps.join("\n"),
+        "Sin horas de operación no se puede dividir la producción por el tiempo. Revisa las paradas y los sacos ingresados.")
+      return
+    }
+
+    const rate = fmt(hourlyTons) + " t/h"
+    // Keep the full calculation visible when rounding an operand would change the result.
+    const divisor = Number(hours.toFixed(2)) === hours ? fmt(hours) : `(${fmt(running)} ÷ 60)`
+    steps.push(`${dividend} t ÷ ${divisor} h ≈ ${rate}`)
+    this.showResult(2, rate, steps.join("\n"),
+      `El rendimiento promedio fue de ${rate}. Si produces la misma cantidad de sacos en menos horas de operación, el rendimiento por hora aumenta.`)
   }
 
   showResult(index, value, equation, interpretation) {

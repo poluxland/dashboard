@@ -17,7 +17,7 @@ Validación inicial: 7.839 filas, 1.768 turnos, 58 turnos con observaciones. Nor
 ## Indicadores
 
 - Toneladas: sacos × 0,025, solo producción informada.
-- Rendimiento por hora de turno: toneladas / (8 × turnos con producción informada). No representa toneladas por hora efectiva de operación.
+- El rendimiento predeterminado (−F −O) divide los sacos × 0,025 por las horas efectivas de los mismos turnos. A las 8 horas se restan fallas y detenciones operacionales, incluido el mantenimiento programado. Las demás opciones permiten comparar otras bases de tiempo.
 - Disponibilidad: (tiempo total − tiempo de paro) ÷ tiempo total × 100. El tiempo total suma 480 minutos por turno con tiempos utilizables. El tiempo de paro incluye las fallas y las detenciones operacionales o programadas de esos turnos.
 - Paretos: minutos declarados por equipo/fase y por causa; las 12 categorías con más minutos, sin Otros. Los tiempos no tienen inicio/fin, por lo que no es posible descontar superposiciones históricas.
 - Confiabilidad = horas de operación ÷ (horas de operación + horas de falla) × 100. Las horas de operación representan el tiempo sin detenciones registradas. Las horas de falla suman las detenciones no planificadas. Solo incluye turnos con producción positiva, tiempos utilizables y detenciones clasificadas. Si el denominador es cero, se muestra un guion.

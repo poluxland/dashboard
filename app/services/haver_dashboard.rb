@@ -19,7 +19,7 @@ class HaverDashboard
       { "period" => EnvasadoraDashboard::PERIODS.key?(values["period"]) ? values["period"] : "previous" }
     end
     cutoff = values["reported_before"]
-    @dashboard = EnvasadoraDashboard.new(filters.merge("reported_before" => cutoff), default_source: "haver", only_producing: true).call
+    @dashboard = EnvasadoraDashboard.new(filters.merge("reported_before" => cutoff, "exclude_unscheduled" => "0"), default_source: "haver", only_producing: true).call
     producing_rows = @dashboard.rows
     # Keep recorded losses on days with no good production in the bag totals.
     reports = EnvasadoraReport.where(date: @dashboard.from..@dashboard.to)
@@ -59,33 +59,32 @@ class HaverDashboard
   def summarize(rows)
     bags = summarize_bags(rows)
     rows = rows.select { |row| row[:production]&.positive? }
-    productions = rows.map { |row| row[:production] }
-    hours = rows.map { |row| row[:hours] }
-    tons = productions.any? && productions.none?(&:nil?) ? productions.sum * 0.025 : nil
-    valid_hours = hours.any? && hours.none?(&:nil?) && rows.none? { |row| row[:production].to_f.positive? && !row[:hours].to_f.positive? }
-    rate = ratio(tons, valid_hours ? hours.sum : nil)
+    tons = rows.sum { |row| row[:production] } * 0.025 if rows.any?
+    recorded, missing = rows.partition { |row| row[:observed_seconds].positive? }
+    available = rows.sum { |row| row[:planned_hours] } * 3600.0
+    estimated_operation = missing.sum { |row| estimated_operation_seconds(row) }
+    estimated_failures = estimated_operation * ESTIMATED_FAILURE_RATE
+    failures = recorded.sum { |row| row[:failure_seconds] } + estimated_failures
+    operating = recorded.sum { |row| row[:planned_hours] * 3600 - row[:downtime_seconds] } + estimated_operation
+    rate = ratio(tons, operating / 3600.0)
     performance = ratio(rate, @ideal)&.*(100)
     quality = bags[:quality]
-    available = rows.sum { |row| row[:planned_hours] } * 3600
-    maintenance = rows.sum { |row| row[:maintenance_seconds] }
-    failures = rows.sum { |row| row[:failure_seconds] }
-    missing_vorne = rows.select { |row| row[:available_seconds].zero? }
-    estimated_rows = missing_vorne.select { |row| row[:hours]&.positive? }
-    estimated_operation = estimated_rows.sum { |row| row[:hours] } * 3600
-    estimated_failures = estimated_operation * ESTIMATED_FAILURE_RATE
-    reliability_operation = valid_hours ? hours.sum * 3600 : nil
-    reliability_failures = failures + estimated_failures
-    complete_reliability = valid_hours && missing_vorne.size == estimated_rows.size
-    reliability = ratio(reliability_operation, complete_reliability ? reliability_operation + reliability_failures : nil)&.*(100)
-    # Internally, absent Vorne uses zero maintenance and failures of 15% of declared operation.
-    complete_availability = rows.any? && missing_vorne.size == estimated_rows.size
-    availability = ratio(available - maintenance - reliability_failures, complete_availability ? available : nil)&.*(100)
+    reliability = ratio(operating, operating + failures)&.*(100)
+    availability = ratio(operating, available)&.*(100)
     oee = availability && performance && quality ? availability * performance * quality / 10_000 : nil
     bags.merge(tons: tons, rate: rate, performance: performance,
       availability: availability, reliability: reliability, oee: oee,
-      estimated_reliability_count: estimated_rows.size, estimated_failure_hours: estimated_failures / 3600,
-      available_hours: available / 3600, maintenance_hours: maintenance / 3600, failure_hours: failures / 3600,
-      reports: rows.size, missing_vorne: rows.count { |row| row[:planned_hours].positive? && row[:available_seconds].zero? })
+      available_hours: available / 3600, operating_hours: operating / 3600,
+      operational_stop_hours: [ available - operating - failures, 0 ].max / 3600.0, failure_hours: failures / 3600,
+      reports: rows.size, missing_vorne: missing.size, estimated_failure_hours: estimated_failures / 3600,
+      partial_vorne: recorded.count { |row| row[:coverage] < 100 })
+  end
+
+  def estimated_operation_seconds(row)
+    # Leave room for estimated failures even when the full shift was declared.
+    maximum = row[:planned_hours] * 3600 / (1 + ESTIMATED_FAILURE_RATE)
+    declared = row[:hours].to_f * 3600
+    declared.positive? ? [ declared, maximum ].min : maximum
   end
 
   def summarize_bags(rows)

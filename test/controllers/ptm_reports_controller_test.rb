@@ -33,7 +33,7 @@ class PtmReportsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#ptm-rate button[aria-pressed=true]", text: "-F -O"
     assert_select "td .small", text: "3.000 sacos"
     assert_select "#ptm-availability .h4", text: "87,5%"
-    assert_select "#ptm-availability p.small", text: "(Total − paro) ÷ total × 100"
+    assert_select "#ptm-availability p.small", text: "(Turno − fallas − detenciones operacionales) ÷ turno × 100"
     assert_select "#ptm-reliability .h4", text: "93,3%"
     assert_select "#ptm-reliability p.small", text: "h operación ÷ (h operación + h falla) × 100"
     get edit_ptm_report_path(PtmReport.last)

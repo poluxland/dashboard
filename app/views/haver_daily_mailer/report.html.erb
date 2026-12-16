@@ -80,7 +80,7 @@
 
   <h2 style="font-size: 17px; margin-bottom: 6px">Pareto de detenciones Haver · últimos 30 días</h2>
   <p style="font-size: 13px; color: #51615b; margin: 0 0 6px">
-    Del <%= @report.pareto_range.begin.strftime("%d/%m") %> al <%= @report.pareto_range.end.strftime("%d/%m") %> · detenciones con causa informada en turnos con producción Haver
+    Del <%= @report.pareto_range.begin.strftime("%d/%m") %> al <%= @report.pareto_range.end.strftime("%d/%m") %> · detenciones registradas en turnos con producción Haver
     <% if @report.pareto_last_date %><br>Último día con detenciones consideradas <%= @report.pareto_last_date.strftime("%d/%m") %>.<% end %>
   </p>
   <% if @pareto_chart_url %>
@@ -107,7 +107,7 @@
       </tbody>
     </table>
   <% else %>
-    <p style="font-size: 13px">Sin detenciones con causa informada en este período.</p>
+    <p style="font-size: 13px">Sin detenciones registradas en este período.</p>
   <% end %>
 
   <h2 style="font-size: 17px; margin-bottom: 6px">KPI acumulados</h2>
@@ -139,7 +139,7 @@
       <% end %>
     </tbody>
   </table>
-  <p style="color: #51615b; font-size: 13px">Ideal Haver <%= dashboard_number(@report.ideal, suffix: " t/h") %>. El guion indica un dato ausente o un indicador que no se puede calcular. Los acumulados usan los reportes disponibles al corte.</p>
+  <p style="color: #51615b; font-size: 13px">Las horas efectivas se obtienen restando fallas y detenciones operacionales del turno. Sin Vorne se usan las horas Haver declaradas y se estiman fallas equivalentes al 15 % del tiempo de operación. Si faltan horas válidas o se supera el turno, se divide su duración por 1,15 para estimar la operación. Con cobertura parcial solo se descuentan las detenciones registradas. Ideal Haver <%= dashboard_number(@report.ideal, suffix: " t/h") %>. El guion indica un dato ausente o un indicador que no se puede calcular. Los acumulados usan los reportes disponibles al corte.</p>
   <p style="margin: 20px 0">
     <%= link_to "Ver Informe Haver", haver_dashboard_url,
                 style: "display: inline-block; padding: 11px 18px; background: #245a46; color: #fff; border-radius: 6px; text-decoration: none; font-weight: bold" %>

@@ -1,7 +1,7 @@
 <% content_for :title, "Simulador de indicadores · Mantenimiento" %>
 <main class="shift-lab mx-auto py-4" data-controller="shift-simulator">
   <h1 class="h3 fw-bold">Simulador de indicadores de turno</h1>
-  <p class="text-body-secondary">Cambia los datos del ejemplo para ver cómo varían los resultados. La simulación es independiente y no guarda datos.</p>
+  <p class="text-body-secondary">Prueba las fórmulas del Informe Haver de LCA y del modo −F −O de PTM. Cambia los datos para comparar resultados. La simulación es independiente y no guarda datos.</p>
 
   <section class="border rounded-4 p-3 p-md-4 mb-4" aria-labelledby="shift-inputs">
     <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
@@ -10,18 +10,17 @@
         <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Restablecer ejemplo
       </button>
     </div>
-    <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-5 g-3">
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3">
       <% [
         ["duration", "Duración del turno", 480, "min", "Usa minutos enteros. Un turno de 8 h dura 480 min."],
-        ["pauses", "Otras paradas", 60, "min", "Colación, cambios o mantenimiento programado."],
-        ["failures", "Fallas", 30, "min", "Tiempo detenido por averías imprevistas."],
-        ["rate", "Ritmo en marcha", 2400, "sacos/h", "Sacos buenos por hora de operación."],
-        ["weight", "Peso por saco", 25, "kg", "Peso de un saco de producto terminado."]
+        ["failures", "Fallas", 30, "min", "Incluye las fallas sin causa registrada."],
+        ["pauses", "Detenciones operacionales", 60, "min", "Incluye colación, cambios y mantenimiento programado. No repitas los minutos de falla."],
+        ["bags", "Sacos producidos", 15600, "sacos", "Cada saco de 25 kg equivale a 0,025 toneladas."]
       ].each do |key, label, value, unit, hint| %>
         <div class="col">
           <label class="form-label fw-semibold" for="shift-<%= key %>"><%= label %></label>
           <div class="input-group">
-            <input id="shift-<%= key %>" class="form-control" type="number" min="<%= key == "duration" ? 1 : 0 %>" step="<%= %w[duration pauses failures].include?(key) ? 1 : "any" %>" required
+            <input id="shift-<%= key %>" class="form-control" type="number" min="<%= key == "duration" ? 1 : 0 %>" step="1" required
               value="<%= value %>" data-key="<%= key %>" data-shift-simulator-target="input"
               data-action="input->shift-simulator#calculate" aria-describedby="<%= key %>-unit <%= key %>-hint">
             <span class="input-group-text" id="<%= key %>-unit"><%= unit %></span>
@@ -33,16 +32,17 @@
     <p class="alert alert-warning mb-0 mt-3" role="alert" data-shift-simulator-target="error" hidden></p>
     <div class="border-top mt-3 pt-3" data-shift-simulator-target="breakdown">
       <div class="d-flex flex-wrap gap-2 justify-content-between mb-2">
-        <strong>Tiempo en operación</strong>
+        <strong>Tiempo efectivo de operación</strong>
         <span data-shift-simulator-target="operation"></span>
       </div>
+      <p class="small text-body-secondary mb-2">Duración del turno − fallas − detenciones operacionales</p>
       <div class="d-flex rounded-pill overflow-hidden mb-2" aria-hidden="true">
         <% %w[running pauses failures].each do |key| %>
           <div class="shift-<%= key %>" data-shift-simulator-target="segment"></div>
         <% end %>
       </div>
       <div class="d-flex flex-wrap gap-3 small">
-        <% { running: "Operación", pauses: "Otras paradas", failures: "Fallas" }.each do |key, label| %>
+        <% { running: "Operación", pauses: "Detenciones operacionales", failures: "Fallas" }.each do |key, label| %>
           <span><i class="shift-<%= key %>"></i> <%= label %> <strong data-shift-simulator-target="minutes"></strong></span>
         <% end %>
       </div>
@@ -52,12 +52,12 @@
   <div data-shift-simulator-target="results">
     <h2 class="h5 fw-bold mb-3">Cálculos paso a paso</h2>
     <% [
-      ["availability", "Disponibilidad", "clock", "Operación ÷ duración del turno × 100",
+      ["availability", "Disponibilidad", "clock", "(Duración del turno − fallas − detenciones operacionales) ÷ duración del turno × 100",
        "¿Qué parte del turno estuvo en marcha el equipo?", "Se descuentan todas las paradas, incluidas las programadas. Cada minuto detenido reduce el tiempo disponible para producir."],
-      ["reliability", "Confiabilidad", "shield-check", "Operación ÷ (operación + fallas) × 100",
-       "¿Cuánto tiempo funcionó el equipo cuando se esperaba que trabajara?", "El criterio de Envasadora PTM excluye las otras paradas de la base. Solo las fallas cuentan como tiempo perdido dentro de esa base."],
-      ["production", "Producción de turno", "box-seam", "Horas en operación × sacos por hora × kg por saco ÷ 1.000",
-       "¿Cuántas toneladas se producirían en el turno?", "Divide los minutos en operación por 60 para obtener horas. Multiplica por el ritmo de trabajo y por el peso de cada saco. Cada 1.000 kg equivalen a una tonelada."]
+      ["reliability", "Confiabilidad", "shield-check", "Tiempo efectivo de operación ÷ (tiempo efectivo de operación + fallas) × 100",
+       "¿Cuánto tiempo funcionó el equipo cuando se esperaba que trabajara?", "En LCA y PTM se excluyen las detenciones operacionales de este cálculo. Se compara el tiempo en marcha con el tiempo en marcha más el tiempo perdido por fallas."],
+      ["hourly-rate", "Toneladas por hora", "speedometer2", "(Sacos producidos × 0,025) ÷ (horas del turno − horas de falla − horas de detenciones operacionales)",
+       "¿Cuántas toneladas se produjeron por cada hora en marcha?", "Multiplica los sacos por 0,025 para obtener toneladas. Resta las paradas y las fallas al turno y divide los minutos restantes por 60. Usa esas horas efectivas para calcular el rendimiento."]
     ].each do |key, title, icon, formula, question, explanation| %>
       <section class="row g-0 border rounded-4 overflow-hidden mb-3" id="<%= key %>">
         <div class="col-lg-6 p-3 p-md-4 shift-calculation">
@@ -74,7 +74,7 @@
       </section>
     <% end %>
     <aside class="p-3 bg-body-tertiary rounded-3">
-      <strong>Prueba con el ejemplo inicial.</strong> Cambia las fallas de 30 a 0 y deja las otras paradas en 60 minutos.
+      <strong>Prueba con el ejemplo inicial.</strong> Cambia las fallas de 30 a 0 y deja las detenciones operacionales en 60 minutos.
       La confiabilidad llega al 100 %, pero la disponibilidad queda en 87,5 %. El equipo no falló, aunque estuvo detenido una hora.
     </aside>
   </div>
