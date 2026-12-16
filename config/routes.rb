@@ -68,6 +68,7 @@ Rails.application.routes.draw do
   get "/auth/failure", to: "sessions#failure"
   delete "/logout", to: "sessions#destroy", as: :logout
 
+  resource :silo_defaults, path: "reporte-envasadora/silos", only: %i[show update]
   resources :envasadora_reports, path: "reporte-envasadora", only: [ :index, :new, :create, :show, :edit, :update ] do
     post :send_email, on: :member
   end

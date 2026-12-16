@@ -72,7 +72,7 @@ class EnvasadoraReportsController < ApplicationController
 
   def new_report_attributes
     EnvasadoraReport::REQUIRED_NUMERIC_FIELDS.index_with(nil)
-      .merge(EnvasadoraReport::HAVER_QUALITY_FIELDS.keys.index_with(0), "silo20_cement" => "Ultra")
+      .merge(EnvasadoraReport::HAVER_QUALITY_FIELDS.keys.index_with(0), SiloDefault.for_user(current_user[:email]))
   end
 
   def protect_historical_report

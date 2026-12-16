@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_16_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -806,6 +806,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_180000) do
     t.datetime "updated_at", null: false
     t.string "created_by_email"
     t.string "updated_by_email"
+  end
+
+  create_table "silo_defaults", force: :cascade do |t|
+    t.jsonb "cements", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
   end
 
   create_table "soplados", force: :cascade do |t|

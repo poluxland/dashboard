@@ -1,0 +1,26 @@
+<div class="row justify-content-center">
+  <div class="col-lg-8 col-xl-6">
+    <%= link_to "Volver a reportes", envasadora_reports_path, class: "d-inline-block mb-3" %>
+    <h1 class="h3">Configurar silos</h1>
+    <p class="text-body-secondary">Elige el cemento que aparecerá en cada silo en los nuevos reportes de José Jerez, Supervisor de Envasadora y Fernando González. Las tres cuentas comparten esta configuración y pueden cambiar el cemento para un turno sin modificarla.</p>
+
+    <%= form_with url: silo_defaults_path, scope: :silos, method: :patch, class: "card" do |form| %>
+      <div class="card-body">
+        <h2 class="h5 mb-3">Tipo de cemento por defecto</h2>
+        <div class="row g-3">
+          <% EnvasadoraReport::SILOS.each_key do |id| %>
+            <% field = "silo#{id}_cement" %>
+            <div class="col-sm-6">
+              <%= form.label field, "Silo #{id}", class: "form-label" %>
+              <%= form.select field, EnvasadoraReport::CEMENTS, { selected: @defaults[field], include_blank: "Seleccionar cemento" }, required: true, class: "form-select" %>
+            </div>
+          <% end %>
+        </div>
+      </div>
+      <div class="card-footer d-flex flex-wrap justify-content-end gap-2">
+        <%= link_to "Cancelar", envasadora_reports_path, class: "btn btn-outline-secondary" %>
+        <%= form.submit "Guardar cambios", class: "btn btn-primary" %>
+      </div>
+    <% end %>
+  </div>
+</div>

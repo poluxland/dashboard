@@ -20,6 +20,11 @@ Los campos numéricos de un reporte nuevo comienzan vacíos y son obligatorios.
 El operador debe escribir 0 explícitamente cuando corresponda. Los valores
 ingresados se conservan al corregir errores; editar un reporte mantiene sus datos.
 
+En **Configurar silos**, José Jerez, Supervisor de Envasadora y Fernando González
+comparten y pueden editar el cemento inicial de cada silo para sus próximos
+reportes. Las demás cuentas mantienen los cementos iniciales indicados abajo. Cambiar un cemento durante un turno solo afecta
+a ese reporte. Los reportes anteriores conservan su selección.
+
 ## Cálculos
 
 - Silos 19–22: `(30 - promedio(medida1, medida2)) × 100` toneladas.
