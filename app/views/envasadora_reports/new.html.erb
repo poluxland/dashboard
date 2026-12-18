@@ -52,5 +52,6 @@
     </div>
   </div></section>
   <div class="mb-3"><%= f.label :observations, "Observaciones", class: "form-label" %><%= f.text_area :observations, rows: 3, maxlength: 10000, class: "form-control" %></div>
-  <%= f.submit "Guardar y revisar reporte", class: "btn btn-primary mb-4" %>
+  <p>El reporte se enviará de inmediato a la lista completa y ya no podrás editarlo.</p>
+  <%= f.submit "Guardar y enviar", class: "btn btn-primary mb-4", data: { turbo_submits_with: "Enviando…" } %>
 <% end %>

@@ -1,4 +1,5 @@
 require "test_helper"
+require "minitest/mock"
 
 class EnvasadoraReportsControllerTest < ActionDispatch::IntegrationTest
   setup do
@@ -51,6 +52,23 @@ class EnvasadoraReportsControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
+  test "delivery failure leaves the report available for correction and retry" do
+    sign_in_with_google
+    EnvasadoraReportMailer.stub(:report, ->(*) { raise IOError }) do
+      post envasadora_reports_path, params: { envasadora_report: @attributes }
+    end
+    report = EnvasadoraReport.last
+    assert_redirected_to report
+    assert_match /No se pudo confirmar/, flash[:alert]
+    assert_nil report.sent_at
+    assert_difference "ActionMailer::Base.deliveries.size", 1 do
+      patch envasadora_report_path(report), params: { envasadora_report: { silo19a: 8 } }
+    end
+    assert report.reload.sent_at?
+    assert_equal 8, report.silo19a
+    assert_equal report.recipients.sort, ActionMailer::Base.deliveries.last.to.sort
+  end
+
   test "authentication required" do
     get envasadora_reports_path
     assert_redirected_to login_path
@@ -91,14 +109,14 @@ class EnvasadoraReportsControllerTest < ActionDispatch::IntegrationTest
     assert_select "th", text: "Sacos descartados Ventomatic"
   end
 
-  test "form defaults save preview and email use configured cement and exact record" do
+  test "saving immediately emails the full list with configured cement" do
     sign_in_with_google
     get new_envasadora_report_path
     assert_response :success
     assert_select 'td[data-field="silo19_cement"]', text: "Extra"
     assert_select 'td[data-field="silo20_cement"]', text: "Ultra"
     assert_difference "EnvasadoraReport.count" do
-      assert_no_difference "ActionMailer::Base.deliveries.size" do
+      assert_difference "ActionMailer::Base.deliveries.size", 1 do
         post envasadora_reports_path, params: { envasadora_report: @attributes.merge(author_email: "forged@example.com", sent_at: Time.current) }
       end
     end
@@ -106,14 +124,10 @@ class EnvasadoraReportsControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ 0, 0, 0 ], report.values_at(*EnvasadoraReport::HAVER_QUALITY_FIELDS.keys)
     assert_equal "Ultra", report.silo20_cement
     assert_equal "usuario@msindustrial.cl", report.author_email
-    assert_nil report.sent_at
+    assert report.sent_at?
     follow_redirect!
     assert_response :success
     assert_select "h1", "Reporte envasadora"
-    another = EnvasadoraReport.create!(@attributes.merge(silo19_cement: "HPM", author_email: report.author_email))
-    assert_difference "ActionMailer::Base.deliveries.size", 1 do
-      post send_email_envasadora_report_path(report)
-    end
     mail = ActionMailer::Base.deliveries.last
     assert_equal "Reporte envasadora — #{report.date} — #{report.turno}", mail.subject
     assert_equal report.recipients.sort, mail.to.sort
@@ -123,7 +137,6 @@ class EnvasadoraReportsControllerTest < ActionDispatch::IntegrationTest
     assert_includes mail.text_part.decoded, "2.000"
     assert_not_includes mail.html_part.decoded, "2000,00"
     assert report.reload.sent_at
-    assert_nil another.reload.sent_at
     assert_no_difference "ActionMailer::Base.deliveries.size" do
       post send_email_envasadora_report_path(report)
     end
@@ -131,27 +144,19 @@ class EnvasadoraReportsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
-  test "internal email uses only the fixed internal list and cannot be resent through either button" do
+  test "pending reports can only be sent to the full list" do
     sign_in_with_google
-    report = EnvasadoraReport.create!(@attributes.merge(author_email: "usuario@msindustrial.cl", created_at: Time.zone.parse("2026-11-02 09:00")))
-    get envasadora_report_path(report)
-    assert_select "button", text: "Enviar reporte por correo", count: 1
-    assert_select "button", text: "Enviar correo interno", count: 1
-    assert_difference("ActionMailer::Base.deliveries.size", 1) do
-      post send_email_envasadora_report_path(report), params: { audience: "internal", recipient: "otro@example.com" }
-    end
-    mail = ActionMailer::Base.deliveries.last
-    assert_equal %w[claudio.villanueva@msindustrial.cl fernando.gonzalez@msindustrial.cl jose.jerez@msindustrial.cl], mail.to.sort
-    assert_empty Array(mail.cc)
-    assert_empty Array(mail.bcc)
-    assert_equal "Reporte envasadora — #{report.date} — #{report.turno}", mail.subject
-    assert report.reload.sent_at
-    assert_no_difference("ActionMailer::Base.deliveries.size") do
-      post send_email_envasadora_report_path(report), params: { audience: "internal" }
-      post send_email_envasadora_report_path(report)
-    end
+    report = EnvasadoraReport.create!(@attributes.merge(author_email: "usuario@msindustrial.cl"))
     get envasadora_report_path(report)
     assert_select "button", text: "Enviar correo interno", count: 0
+    assert_no_difference("ActionMailer::Base.deliveries.size") do
+      post send_email_envasadora_report_path(report), params: { audience: "internal" }
+    end
+    assert_difference("ActionMailer::Base.deliveries.size", 1) do
+      post send_email_envasadora_report_path(report)
+    end
+    assert_equal report.recipients.sort, ActionMailer::Base.deliveries.last.to.sort
+    assert report.reload.sent_at?
   end
 
   test "unrecognized email audience does not send or close the report" do
@@ -208,7 +213,7 @@ class EnvasadoraReportsControllerTest < ActionDispatch::IntegrationTest
     patch envasadora_report_path(report), params: { envasadora_report: { silo19_cement: "Ultra", silo19a: 8 } }
     assert_equal "HPM", report.reload.silo19_cement
     assert_equal 8, report.silo19a
-    report.update!(sent_at: Time.current)
+    assert report.sent_at?
     patch envasadora_report_path(report), params: { envasadora_report: { silo19_cement: "Extra", silo19a: 9 } }
     assert_equal "HPM", report.reload.silo19_cement
     assert_equal 8, report.silo19a

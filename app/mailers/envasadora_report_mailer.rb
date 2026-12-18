@@ -1,8 +1,8 @@
 class EnvasadoraReportMailer < ReportMailer
   helper EnvasadoraReportsHelper
 
-  def report(report, internal: false)
+  def report(report)
     @report = report
-    mail(to: internal ? EnvasadoraReport::INTERNAL_RECIPIENTS : report.recipients, subject: "Reporte envasadora — #{report.date} — #{report.turno}")
+    mail(to: report.recipients, subject: "Reporte envasadora — #{report.date} — #{report.turno}")
   end
 end

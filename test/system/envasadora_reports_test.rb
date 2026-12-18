@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 class EnvasadoraReportsTest < ApplicationSystemTestCase
-  test "operator configures cement in a separate tab and reviews calculated stock before sending" do
+  test "operator configures cement in a separate tab and sends directly from the form" do
     OmniAuth.config.mock_auth[:google_oauth2] = OmniAuth::AuthHash.new(
       provider: "google_oauth2", uid: "envasadora-test",
       info: { email: "supervisor.envasadora@msindustrial.cl", name: "Usuario", email_verified: true },
@@ -25,14 +25,11 @@ class EnvasadoraReportsTest < ApplicationSystemTestCase
     assert_selector "td[data-field=silo19_cement]", text: "HPM"
     assert_field "envasadora_report_silo19a", with: "10"
     page.save_screenshot(Rails.root.join("tmp/envasadora-form.png"))
-    click_on "Guardar y revisar reporte"
-    assert_text "Reporte guardado"
+    click_on "Guardar y enviar"
+    assert_text "Reporte envasadora enviado"
     assert_selector "tr", text: /HPM.*2\.000/
-    assert_button "Enviar reporte por correo"
     page.scroll_to(:top)
     page.save_screenshot(Rails.root.join("tmp/envasadora-report.png"))
-    click_on "Enviar reporte por correo"
-    assert_text "Reporte envasadora enviado"
     assert_no_button "Enviar reporte por correo"
   end
 end

@@ -34,11 +34,6 @@ class EnvasadoraReport < ApplicationRecord
     [ "Vento 3", "silovento3", "nvento3", 150 ]
   ].freeze
   FLOOR = { "Extra" => %w[extrsacos extra_sacos_soluble bigbagextra bigbagextra1 bigbagextra1350], "Ultra" => %w[bigbag_extra_retiro], "Especial" => %w[especialsacos especial_sacos_soluble bigbagespecial], "S4200" => %w[bigbagsuper], "Plus" => %w[bigbagplus] }.freeze
-  INTERNAL_RECIPIENTS = %w[
-    claudio.villanueva@msindustrial.cl
-    jose.jerez@msindustrial.cl
-    fernando.gonzalez@msindustrial.cl
-  ].freeze
   RECIPIENTS = JSON.parse(Rails.root.join("config/envasadora_recipients.json").read).freeze
   REQUIRED_NUMERIC_FIELDS = (FIELDS.select { |field| field["kind"] == "number" }.map { |field| field["name"] } +
                              SILOS.values.flat_map { |silo| silo[:readings] }).freeze

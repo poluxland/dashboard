@@ -29,7 +29,7 @@ class EnvasadoraReportsController < ApplicationController
     end
 
     if @report.save
-      redirect_to @report, notice: "Reporte guardado. Revisa los totales y envía el correo."
+      deliver_report
     else
       render :new, status: :unprocessable_entity
     end
@@ -44,36 +44,40 @@ class EnvasadoraReportsController < ApplicationController
   end
 
   def update
-    @report.with_lock do
+    saved = @report.with_lock do
       return redirect_to @report, alert: "Solo el autor puede editar un reporte pendiente de envío." unless editable?
 
-      if @report.update(params.require(:envasadora_report).permit(*EnvasadoraReport::INPUT_FIELDS))
-        redirect_to @report, notice: "Reporte actualizado. Revisa los totales antes de enviar."
-      else
-        render :new, status: :unprocessable_entity
-      end
+      @report.update(params.require(:envasadora_report).permit(*EnvasadoraReport::INPUT_FIELDS))
     end
+    return render :new, status: :unprocessable_entity unless saved
+
+    deliver_report
   end
 
   def send_email
     return redirect_to @report, alert: "Solo el autor puede enviar este reporte." unless @report.author_email == current_user[:email]
 
-    audience = params.fetch(:audience, "normal")
-    return redirect_to @report, alert: "Selecciona un envío normal o interno." unless %w[normal internal].include?(audience)
+    if params.key?(:audience) && params[:audience] != "normal"
+      return redirect_to @report, alert: "Solo se permite enviar a la lista completa. Actualiza la página antes de enviar."
+    end
 
+    deliver_report
+  end
+
+  private
+
+  def deliver_report
     @report.with_lock do
       unless @report.sent_at?
-        EnvasadoraReportMailer.report(@report, internal: audience == "internal").deliver_now
+        EnvasadoraReportMailer.report(@report).deliver_now
         @report.update!(sent_at: Time.current)
       end
     end
-    redirect_to @report, notice: audience == "internal" ? "Reporte enviado a los 3 destinatarios internos." : "Reporte envasadora enviado a la lista completa."
+    redirect_to @report, notice: "Reporte envasadora enviado a la lista completa."
   rescue StandardError => error
     Rails.logger.error("Envasadora report delivery failed: #{error.class}")
     redirect_to @report, alert: "No se pudo confirmar el envío. El reporte sigue guardado; verifica la recepción antes de reintentar."
   end
-
-  private
 
   def new_report_attributes
     EnvasadoraReport::REQUIRED_NUMERIC_FIELDS.index_with(nil)
