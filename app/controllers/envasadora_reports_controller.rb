@@ -1,4 +1,10 @@
 class EnvasadoraReportsController < ApplicationController
+  rescue_from ActionController::InvalidAuthenticityToken do |error|
+    raise error unless %w[create update].include?(action_name)
+
+    redirect_to login_return_path, status: :see_other, alert: "La sesión cambió. Revisa los datos y vuelve a enviar."
+  end
+
   before_action :set_report, only: [ :show, :edit, :update, :send_email ]
   before_action :protect_historical_report, only: [ :edit, :update, :send_email ]
 
@@ -23,12 +29,24 @@ class EnvasadoraReportsController < ApplicationController
   def create
     @report = EnvasadoraReport.new(new_report_attributes.merge(params.require(:envasadora_report).permit(*EnvasadoraReport::INPUT_FIELDS).to_h))
     @report.author_email = current_user[:email]
+    token = params[:submission_id].to_s
+    @report.submission_id = token.match?(/\A[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\z/i) ? token : SecureRandom.uuid
+    return show_existing if existing_submission
+
     if params[:displayed_cements].present? && params[:displayed_cements] != @report.values_at(*EnvasadoraReport::SILO_CEMENT_FIELDS).join("|")
       @report.errors.add(:base, "Cambió la configuración de silos. Revisa los cementos actualizados y vuelve a guardar.")
       return render :new, status: :unprocessable_entity
     end
 
-    if @report.save
+    begin
+      saved = @report.save
+    rescue ActiveRecord::RecordNotUnique
+      raise unless existing_submission
+
+      return show_existing
+    end
+
+    if saved
       deliver_report
     else
       render :new, status: :unprocessable_entity
@@ -51,6 +69,7 @@ class EnvasadoraReportsController < ApplicationController
     end
     return render :new, status: :unprocessable_entity unless saved
 
+    flash[:saved_edit] = @report.id
     deliver_report
   end
 
@@ -65,6 +84,22 @@ class EnvasadoraReportsController < ApplicationController
   end
 
   private
+
+  def login_return_path
+    case action_name
+    when "create" then new_envasadora_report_path
+    when "update" then edit_envasadora_report_path(params[:id])
+    else super
+    end
+  end
+
+  def existing_submission
+    @existing_submission ||= EnvasadoraReport.find_by(author_email: current_user[:email], submission_id: @report.submission_id)
+  end
+
+  def show_existing
+    redirect_to existing_submission, notice: "Este reporte ya se guardó. Revisa el estado del correo antes de reintentar."
+  end
 
   def deliver_report
     @report.with_lock do

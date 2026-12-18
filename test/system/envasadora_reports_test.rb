@@ -14,6 +14,14 @@ class EnvasadoraReportsTest < ApplicationSystemTestCase
     EnvasadoraReport::SILOS.each do |_id, silo|
       silo[:readings].each { |field| fill_in "envasadora_report_#{field}", with: "10" }
     end
+    fill_in "Observaciones", with: "Prueba de borrador"
+    assert_text "Borrador guardado en esta pestaña"
+    token = find("#submission_id", visible: false).value
+    page.refresh
+    assert_text "Recuperamos el borrador"
+    assert_field "Observaciones", with: "Prueba de borrador"
+    assert_equal token, find("#submission_id", visible: false).value
+    assert_select "Turno", selected: "Turno Mañana"
     assert_no_selector "select[name*='_cement']"
     settings = window_opened_by { click_on "Configurar silos" }
     within_window(settings) do
@@ -31,5 +39,8 @@ class EnvasadoraReportsTest < ApplicationSystemTestCase
     page.scroll_to(:top)
     page.save_screenshot(Rails.root.join("tmp/envasadora-report.png"))
     assert_no_button "Enviar reporte por correo"
+    click_on "Nuevo reporte"
+    assert_field "Observaciones", with: ""
+    assert_no_text "Recuperamos el borrador"
   end
 end

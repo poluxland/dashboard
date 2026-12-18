@@ -1,5 +1,13 @@
 <div class="d-flex justify-content-between mb-3"><h1 class="h3"><%= @report.persisted? ? "Editar reporte envasadora" : "Nuevo reporte envasadora" %></h1><%= link_to "Ver reportes", envasadora_reports_path, class: "btn btn-outline-secondary" %></div>
-<%= form_with model: @report, data: { controller: "envasadora-hours", "envasadora-hours-schedule-value": EnvasadoraShiftSchedule::WEEK, "envasadora-hours-maximum-value": EnvasadoraShiftSchedule::MAX_HOURS, "envasadora-hours-extra-hours-value": EnvasadoraShiftSchedule::EXTRA_SHIFT_HOURS } do |f| %>
+<%= form_with model: @report, data: { controller: "envasadora-hours envasadora-draft",
+  action: "input->envasadora-draft#save change->envasadora-draft#save submit->envasadora-draft#save turbo:fetch-request-error->envasadora-draft#networkError",
+  envasadora_draft_key_value: "envasadora:#{current_user[:email]}:#{@report.id || 'new'}",
+  envasadora_draft_invalid_value: @report.errors.any?, "envasadora-hours-schedule-value": EnvasadoraShiftSchedule::WEEK, "envasadora-hours-maximum-value": EnvasadoraShiftSchedule::MAX_HOURS, "envasadora-hours-extra-hours-value": EnvasadoraShiftSchedule::EXTRA_SHIFT_HOURS } do |f| %>
+  <%= hidden_field_tag :submission_id, @report.submission_id || SecureRandom.uuid unless @report.persisted? %>
+  <div class="alert alert-info" hidden data-envasadora-draft-target="banner">
+    <span role="status" data-envasadora-draft-target="message"></span>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-action="envasadora-draft#discard">Descartar borrador</button>
+  </div>
   <p class="text-muted">Completa todos los campos numéricos. Si no hubo movimiento o producción, escribe 0.</p>
   <% if @report.errors.any? %><div class="alert alert-danger" role="alert"><ul><% @report.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul></div><% end %>
   <div class="row mb-4"><div class="col-md-4"><%= f.label :date, "Fecha del turno", class: "form-label" %><%= f.date_field :date, required: true, class: "form-control", data: { "envasadora-hours-target": "date", action: "change->envasadora-hours#updateLimits" } %></div><div class="col-md-4"><%= f.label :turno, "Turno", class: "form-label" %><%= f.select :turno, EnvasadoraReport::SHIFTS.map { |key, label| [label, key] }, { include_blank: "Seleccionar turno" }, required: true, class: "form-select", data: { "envasadora-hours-target": "shift", action: "change->envasadora-hours#updateLimits" } %></div></div>
@@ -53,5 +61,6 @@
   </div></section>
   <div class="mb-3"><%= f.label :observations, "Observaciones", class: "form-label" %><%= f.text_area :observations, rows: 3, maxlength: 10000, class: "form-control" %></div>
   <p>El reporte se enviará de inmediato a la lista completa y ya no podrás editarlo.</p>
+  <p role="status" data-envasadora-draft-target="status"></p>
   <%= f.submit "Guardar y enviar", class: "btn btn-primary mb-4", data: { turbo_submits_with: "Enviando…" } %>
 <% end %>

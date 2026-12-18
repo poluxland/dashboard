@@ -39,7 +39,7 @@ class SiloDefaultsControllerTest < ActionDispatch::IntegrationTest
     get edit_envasadora_report_path(report)
     assert_redirected_to report
     pending = report.dup
-    pending.update!(sent_at: nil)
+    pending.update!(sent_at: nil, submission_id: nil)
     get edit_envasadora_report_path(pending)
     assert_select "td[data-field=silo19_cement]", text: "Plus"
     assert_select "select[name*='_cement']", count: 0

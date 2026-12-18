@@ -76,13 +76,17 @@ class ApplicationController < ActionController::Base
     {}
   end
 
+  def login_return_path
+    request.fullpath if request.get? && request.format.html?
+  end
+
   def authenticate_user!
     if signed_in?
       DashboardUser.record_login(current_user) unless DashboardUser.exists?(email: current_user[:email].to_s.strip.downcase)
       return
     end
 
-    return_to = request.fullpath if request.get? && request.format.html?
+    return_to = login_return_path
     reset_session
     session[:return_to] = return_to if return_to.present?
     redirect_to login_path, alert: "Debes iniciar sesión con tu cuenta corporativa."

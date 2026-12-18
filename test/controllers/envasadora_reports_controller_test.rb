@@ -69,6 +69,29 @@ class EnvasadoraReportsControllerTest < ActionDispatch::IntegrationTest
     assert_equal report.recipients.sort, ActionMailer::Base.deliveries.last.to.sort
   end
 
+  test "duplicate submissions return the saved report without emailing twice" do
+    sign_in_with_google
+    payload = { submission_id: SecureRandom.uuid, envasadora_report: @attributes }
+    assert_difference [ "EnvasadoraReport.count", "ActionMailer::Base.deliveries.size" ], 1 do
+      post envasadora_reports_path, params: payload
+      first_location = response.location
+      post envasadora_reports_path, params: payload
+      assert_redirected_to first_location
+    end
+  end
+
+  test "expired sessions return to the new form after login without resubmitting" do
+    sign_in_with_google
+    travel 13.hours do
+      assert_no_difference [ "EnvasadoraReport.count", "ActionMailer::Base.deliveries.size" ] do
+        post envasadora_reports_path, params: { envasadora_report: @attributes }
+        assert_redirected_to login_path
+        sign_in_with_google
+        assert_redirected_to new_envasadora_report_path
+      end
+    end
+  end
+
   test "authentication required" do
     get envasadora_reports_path
     assert_redirected_to login_path
