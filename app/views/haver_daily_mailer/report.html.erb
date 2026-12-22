@@ -36,9 +36,9 @@
         <tr>
           <th scope="row" style="padding: 6px; text-align: left; border-bottom: 1px solid #dee8e1"><%= label %></th>
           <% @report.shifts.each do |shift| %>
-            <td style="padding: 6px; text-align: right; border-bottom: 1px solid #dee8e1"><%= dashboard_number(shift[key], suffix: unit, precision: precision) %></td>
+            <td style="padding: 6px; text-align: right; border-bottom: 1px solid #dee8e1"><%= haver_daily_metric(shift, key, suffix: unit, precision: precision) %></td>
           <% end %>
-          <td style="padding: 6px; text-align: right; border-bottom: 1px solid #dee8e1; background: #f2f7f4; font-weight: 600"><%= dashboard_number(@report.full_day[:totals][key], suffix: unit, precision: precision) %></td>
+          <td style="padding: 6px; text-align: right; border-bottom: 1px solid #dee8e1; background: #f2f7f4; font-weight: 600"><%= haver_daily_metric(@report.full_day[:totals], key, suffix: unit, precision: precision) %></td>
         </tr>
       <% end %>
     </tbody>
@@ -80,7 +80,7 @@
 
   <h2 style="font-size: 17px; margin-bottom: 6px">Pareto de detenciones Haver · últimos 30 días</h2>
   <p style="font-size: 13px; color: #51615b; margin: 0 0 6px">
-    Del <%= @report.pareto_range.begin.strftime("%d/%m") %> al <%= @report.pareto_range.end.strftime("%d/%m") %> · detenciones registradas en turnos con producción Haver
+    Del <%= @report.pareto_range.begin.strftime("%d/%m") %> al <%= @report.pareto_range.end.strftime("%d/%m") %> · Hasta 10 causas principales por minutos de detención en turnos con producción Haver. El porcentaje acumulado considera todas las causas.
     <% if @report.pareto_last_date %><br>Último día con detenciones consideradas <%= @report.pareto_last_date.strftime("%d/%m") %>.<% end %>
   </p>
   <% if @pareto_chart_url %>
@@ -133,13 +133,12 @@
         <tr>
           <th scope="row" style="padding: 6px; text-align: left; border-bottom: 1px solid #dee8e1"><%= label %></th>
           <% @report.periods.each do |period| %>
-            <td style="padding: 6px; text-align: right; border-bottom: 1px solid #dee8e1<%= '; background: #f2f7f4; font-weight: 600' if period[:coverage] %>"><%= dashboard_number(period[:totals][key], suffix: unit, precision: precision) %></td>
+            <td style="padding: 6px; text-align: right; border-bottom: 1px solid #dee8e1<%= '; background: #f2f7f4; font-weight: 600' if period[:coverage] %>"><%= haver_daily_metric(period[:totals], key, suffix: unit, precision: precision) %></td>
           <% end %>
         </tr>
       <% end %>
     </tbody>
   </table>
-  <p style="color: #51615b; font-size: 13px">Las horas efectivas se obtienen restando fallas y detenciones operacionales del turno. Sin Vorne se usan las horas Haver declaradas y se estiman fallas equivalentes al 15 % del tiempo de operación. Si faltan horas válidas o se supera el turno, se divide su duración por 1,15 para estimar la operación. Con cobertura parcial solo se descuentan las detenciones registradas. Ideal Haver <%= dashboard_number(@report.ideal, suffix: " t/h") %>. El guion indica un dato ausente o un indicador que no se puede calcular. Los acumulados usan los reportes disponibles al corte.</p>
   <p style="margin: 20px 0">
     <%= link_to "Ver Informe Haver", haver_dashboard_url,
                 style: "display: inline-block; padding: 11px 18px; background: #245a46; color: #fff; border-radius: 6px; text-decoration: none; font-weight: bold" %>

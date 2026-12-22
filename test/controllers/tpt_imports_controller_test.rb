@@ -39,7 +39,7 @@ class TptImportsControllerTest < ActionDispatch::IntegrationTest
 
   test "excluye razones ausentes del histórico y del detalle sin borrar originales" do
     sign_in_with_google
-    reasons = [ "Missin Reason", " MISSING_reason ", "Falla sin causa", "Falla sin causa registrada",
+    reasons = [ " 0 ", "Missin Reason", " MISSING_reason ", "Falla sin causa", "Falla sin causa registrada",
                 "Sin razón", "Causa no identificada", "Sin motivo", "Falla sin causa registrada en sensor 2" ]
     report = TptImport.create!(filename: "vorne.xlsx", author_email: "test@msindustrial.cl", imported_count: reasons.size)
     reasons.each_with_index do |reason, index|

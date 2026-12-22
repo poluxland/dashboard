@@ -3,18 +3,19 @@ class HaverDailyReport
   HOUR = 5
   TREND_DAYS = 7
   PARETO_DAYS = 30
+  PARETO_LIMIT = 10
   SHIFT_METRICS = [
     [ "Producción", :tons, " t", 1 ],
     [ "Rendimiento real", :rate, " t/h", 1 ],
     [ "OEE", :oee, "%", 1 ],
     [ "Calidad", :quality, "%", 2 ],
+    [ "Sacos totales", :total_bags, "", 0 ],
     [ "Sacos buenos", :good_bags, "", 0 ],
     [ "Sacos no reconocidos", :unrecognized_bags, "", 0 ],
     [ "Sacos rotos", :broken_bags, "", 0 ],
     [ "Sacos descartados", :discarded_bags, "", 0 ]
   ].freeze
   TOTAL_METRICS = SHIFT_METRICS.first(2).concat([
-    [ "Turnos con indicadores estimados", :missing_vorne, "", 0 ],
     [ "Rendimiento sobre ideal", :performance, "%", 1 ],
     [ "Disponibilidad", :availability, "%", 1 ],
     [ "Confiabilidad", :reliability, "%", 1 ],
@@ -27,8 +28,13 @@ class HaverDailyReport
     discarded_bags: "sacos_descartados_haver"
   }.freeze
 
-  attr_reader :cutoff, :shifts, :periods, :full_day, :ideal, :production_range, :production_by_day,
+  attr_reader :cutoff, :shifts, :periods, :full_day, :production_range, :production_by_day,
               :pareto_range, :pareto_causes, :pareto_last_date
+
+  def self.total_bags(metrics)
+    counts = metrics.values_at(*BAG_FIELDS.keys)
+    counts.sum unless counts.any?(&:nil?)
+  end
 
   def self.cutoff_for(date)
     CHILE.local(date.year, date.month, date.day, HOUR)
@@ -55,7 +61,6 @@ class HaverDailyReport
     @production_range = (last_report_date - (TREND_DAYS - 1))..last_report_date
     start = [ slots.first.first, week.begin, month.begin, production_range.begin ].min
     dashboard = HaverDashboard.new(from: start.iso8601, to: last_report_date.iso8601, reported_before: cutoff)
-    @ideal = dashboard.ideal
     by_shift = dashboard.shifts.index_by { |row| [ row[:date], row[:shift] ] }
     @production_by_day = dashboard.days.filter_map do |day|
       day.slice(:date, :tons, :rate) if production_range.cover?(day[:date]) && day[:tons]&.positive?
@@ -100,9 +105,9 @@ class HaverDailyReport
 
   def load_pareto(last_date)
     @pareto_range = (last_date - (PARETO_DAYS - 1))..last_date
-    filters = { from: pareto_range.begin.iso8601, to: pareto_range.end.iso8601, reported_before: cutoff, exclude_unscheduled: "0" }
+    filters = { top: PARETO_LIMIT, from: pareto_range.begin.iso8601, to: pareto_range.end.iso8601, reported_before: cutoff, exclude_unscheduled: "0" }
     dashboard = EnvasadoraDashboard.new(filters, default_source: "haver", only_producing: true).call
-    @pareto_causes = dashboard.pareto
+    @pareto_causes = dashboard.pareto.first(PARETO_LIMIT)
     @pareto_last_date = dashboard.rows.filter_map { |row| row[:date] if row[:downtime_seconds].positive? }.max
   end
 

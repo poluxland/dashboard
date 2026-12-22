@@ -4,7 +4,7 @@ class TptEvent < ApplicationRecord
   validates :duration_seconds, numericality: true
 
   # Match whole placeholders only, so a specific diagnosis is never dropped by substring.
-  MISSING_REASON = "^(missin(g)?reason|noreason(provided)?|unknownreason|" \
+  MISSING_REASON = "^(0|missin(g)?reason|noreason(provided)?|unknownreason|" \
                    "(fallas?|parada|detencion)?(sin(causa|razon|motivo)(registrad[oa]|especificad[oa]|definid[oa]|identificad[oa])?|" \
                    "(causa|razon|motivo)(desconocid[oa]|no(registrad[oa]|especificad[oa]|definid[oa]|identificad[oa]))))$"
 

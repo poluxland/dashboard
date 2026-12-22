@@ -67,6 +67,31 @@ class HaverDailyReportTest < ActiveSupport::TestCase
     assert_nil report.full_day[:totals][:rate]
   end
 
+  test "bag percentages use each shift and period's combined bag count in both mail formats" do
+    day = Date.new(2026, 11, 18)
+    cutoff = HaverDailyReport.cutoff_for(day.next_day)
+    add_report(day, "TM", at: cutoff - 15.hours, sacks: 940).update!(
+      sacos_no_reconocidos_haver: 30, sacos_rotos_haver: 20, sacos_descartados_haver: 10)
+    add_report(day, "TT", at: cutoff - 7.hours, sacks: 1000)
+    add_report(day, "TN", at: cutoff - 1.hour, sacks: 0, hours: 0)
+
+    message = HaverDailyMailer.report(scheduled_at: cutoff, test: true).message
+    html = Nokogiri::HTML(message.html_part.decoded)
+    text = message.text_part.decoded
+    totals = html.css("tr").select { |row| row.at_css("th")&.text == "Sacos totales" }
+    assert_equal 2, totals.size
+    assert_equal [ "1.000", "1.000", "0", "2.000" ], totals.first.css("td").map(&:text)
+    assert_equal [ "2.000" ] * 4, totals.last.css("td").map(&:text)
+    assert_includes text, "Sacos totales · 2.000"
+    rows = html.css("#haver-email-turnos tbody tr").to_a.last(4)
+    assert_equal [ "940 (94%)", "30 (3%)", "20 (2%)", "10 (1%)" ], rows.map { |row| row.at_css("td").text }
+    assert_equal [ "940 (94%)", "1.000 (100%)", "0", "1.940 (97%)" ], rows.first.css("td").map(&:text)
+    assert_equal [ "10 (0,5%)" ] * 4, html.css("#haver-email-acumulados tbody tr").last.css("td").map(&:text)
+    assert_includes text, "Sacos no reconocidos · 30 (3%)"
+    assert_includes text, "Sacos buenos · 1.940 (97%)"
+    assert_includes text, "Sacos descartados · 10 (0,5%)"
+  end
+
   test "test mail uses only its three recipients and includes HTML and text KPIs" do
     cutoff = HaverDailyReport.cutoff_for(Date.new(2026, 11, 19))
     message = HaverDailyMailer.report(scheduled_at: cutoff, test: true).message
@@ -74,6 +99,7 @@ class HaverDailyReportTest < ActiveSupport::TestCase
     assert_match(/\APRUEBA/, message.subject)
     assert_includes message.html_part.decoded, "KPI acumulados"
     assert_includes message.text_part.decoded, "TRES TURNOS ANTERIORES"
+    assert_includes message.text_part.decoded, "Sacos totales · —"
     assert_includes message.text_part.decoded, "05:00"
     assert_includes message.html_part.decoded, "Sin producción Haver informada en este período."
     assert_not_includes message.html_part.decoded, "Turnos con estimación Vorne"
@@ -111,8 +137,11 @@ class HaverDailyReportTest < ActiveSupport::TestCase
     assert_includes message.html_part.decoded, image.url
     assert_includes message.text_part.decoded, "29/10 · Producción 200 t · Rendimiento 50 t/h"
     assert_includes message.text_part.decoded, "Indicadores estimados"
-    assert_includes message.html_part.decoded, "Turnos con indicadores estimados"
-    assert_includes message.text_part.decoded, "15 %"
+    [ message.html_part, message.text_part ].each do |part|
+      assert_not_includes part.decoded, "Turnos con indicadores estimados"
+      assert_not_includes part.decoded, "Las horas efectivas se obtienen"
+      assert_not_includes part.decoded, "Ideal Haver"
+    end
     assert_not_includes message.text_part.decoded, "30/10 · Producción"
     assert_includes message.text_part.decoded, "Del 28/10 al 03/11"
   end
@@ -127,6 +156,7 @@ class HaverDailyReportTest < ActiveSupport::TestCase
     add_event(source, start, "Falla en cinta", 30, at: cutoff - 1.hour)
     add_event(source, day, "Revisión", 15, at: cutoff - 1.hour)
     add_event(source, day, "  mIsSiNg ReAsOn  ", 150, at: cutoff - 1.hour)
+    add_event(source, day, "0", 60, at: cutoff - 1.hour)
     add_event(source, day, "Cargado después", 90, at: cutoff + 1.hour)
 
     report = HaverDailyReport.new(scheduled_at: cutoff)
@@ -145,6 +175,22 @@ class HaverDailyReportTest < ActiveSupport::TestCase
     assert_includes message.html_part.decoded, image.url
     assert_includes message.text_part.decoded, "Falla en cinta · 30 min"
     assert_no_match(/Falla sin causa|Missing Reason/i, message.text_part.decoded)
+  end
+
+  test "daily Pareto shows only ten causes and keeps the share of all downtime" do
+    day = Date.new(2026, 11, 18)
+    cutoff = HaverDailyReport.cutoff_for(day.next_day)
+    add_report(day, "TM", at: cutoff - 1.day, sacks: 4000)
+    source = TptImport.create!(filename: "vorne.xlsx", author_email: "test@msindustrial.cl")
+    12.times { |i| add_event(source, day, "Causa #{i + 1}", i + 1, at: cutoff - 1.hour) }
+
+    report = HaverDailyReport.new(scheduled_at: cutoff)
+    assert_equal (3..12).to_a.reverse.map { |n| "Causa #{n}" }, report.pareto_causes.pluck(:label)
+    assert_in_delta 100.0 * 75 / 78, report.pareto_causes.last[:cumulative]
+    text = HaverDailyMailer.report(scheduled_at: cutoff, test: true).message.text_part.decoded
+    assert_includes text, "Causa 3 · 3 min"
+    assert_not_includes text, "Otros ("
+    assert_not_includes text, "Causa 2 ·"
   end
 
   test "worker uses Chilean 05:00 in both seasons and sends a weekday slot once" do

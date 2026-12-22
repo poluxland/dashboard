@@ -47,7 +47,7 @@ la sección de horarios y metodología. Los indicadores, gráficos y tablas sigu
 de duraciones negativas no se muestra aquí; esos eventos siguen excluidos.
 
 El histórico TPT, Envasadora, el Informe Haver y el correo diario excluyen los
-eventos sin causa registrada (“Missing Reason”, “Missin Reason”, “Falla sin causa”
+eventos con razón “0” o sin causa registrada (“Missing Reason”, “Missin Reason”, “Falla sin causa”
 y variantes). No aportan tiempo observado, detenciones ni fallas. Se conservan
 los registros originales de Vorne y los conteos de carga.
 
