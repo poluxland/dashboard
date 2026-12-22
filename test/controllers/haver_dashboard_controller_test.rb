@@ -16,6 +16,39 @@ class HaverDashboardControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to login_path
   end
 
+  test "the email link reproduces the ten causes at the Chilean cutoff even after later imports" do
+    day = Date.new(2026, 12, 21)
+    cutoff = HaverDailyReport::CHILE.local(2026, 12, 22, 1, 7, 15)
+    fields = EnvasadoraReport::SILOS.values.flat_map { |silo| silo[:readings] }.index_with(10)
+    EnvasadoraReport.create!(fields.merge(date: day, turno: "TM", prodhaver: 1000, horas_haver: 4,
+      author_email: "test@msindustrial.cl", created_at: cutoff - 1.hour))
+    source = TptImport.create!(filename: "vorne.xlsx", author_email: "test@msindustrial.cl")
+    12.times do |i|
+      source.tpt_events.create!(reason: "Causa #{i + 1}", impact: "Parada no planificada", production_state: "Abajo",
+        source_fingerprint: SecureRandom.hex, source_row: i + 1, started_at: Time.utc(2026, 12, 21, 7),
+        duration_seconds: (i + 1) * 60, created_at: i == 11 ? cutoff + 1.second : cutoff - 1.minute)
+    end
+    message = HaverDailyMailer.report(scheduled_at: cutoff, test: true).message
+    link = Nokogiri::HTML(message.html_part.decoded).css("a").find { |a| a.text == "Ver Informe Haver" }["href"]
+    assert_includes message.text_part.decoded, link
+    get URI.parse(link).request_uri
+    assert_response :success
+    assert_select "input[name=cutoff][value=?]", cutoff.iso8601(6)
+    assert_select "#haver-pareto-detail tbody tr", count: 10
+    assert_select "#haver-pareto dd", text: "66 min"
+    data = JSON.parse(Nokogiri::HTML(response.body).at_css("[data-haver-dashboard-pareto-value]")["data-haver-dashboard-pareto-value"])
+    causes = HaverDailyReport.new(scheduled_at: cutoff).pareto_causes
+    assert_equal (2..11).to_a.reverse.map { |i| "Causa #{i}" }, data["labels"]
+    %w[label minutes cumulative].each do |key|
+      assert_equal causes.pluck(key.to_sym), data[key == "label" ? "labels" : key]
+    end
+    get haver_dashboard_path, params: { cutoff: cutoff.iso8601, period: "7" }
+    assert_select "input[name=cutoff]", count: 0
+    assert_select "#haver-pareto-detail td", text: "Causa 12"
+    get haver_dashboard_path, params: { cutoff: "invalid" }
+    assert_response :unprocessable_entity
+  end
+
   test "renders period charts totals and confirmed ideal" do
     sign_in_with_google
     get haver_dashboard_path
@@ -32,7 +65,7 @@ class HaverDashboardControllerTest < ActionDispatch::IntegrationTest
     assert_select "#haver-pareto dt", "Principal causa por tiempo"
     assert_select 'canvas[data-haver-dashboard-target="bagCounts"]', count: 1
     assert_select "#haver-pareto-detail"
-    assert_select 'button[name="period"][value="previous"][aria-current="true"]'
+    assert_select 'button[name="period"][value="30"][aria-current="true"]'
     assert_select "input[name=ideal][value='50.0']"
     assert_select "td[colspan='16']", text: "Sin producción ni pérdidas Haver informadas en este período."
     assert_select "#haver-bag-quality th", text: "Buenos"

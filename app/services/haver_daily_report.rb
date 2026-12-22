@@ -3,7 +3,6 @@ class HaverDailyReport
   HOUR = 5
   TREND_DAYS = 7
   PARETO_DAYS = 30
-  PARETO_LIMIT = 10
   SHIFT_METRICS = [
     [ "Producción", :tons, " t", 1 ],
     [ "Rendimiento real", :rate, " t/h", 1 ],
@@ -30,6 +29,11 @@ class HaverDailyReport
 
   attr_reader :cutoff, :shifts, :periods, :full_day, :production_range, :production_by_day,
               :pareto_range, :pareto_causes, :pareto_last_date
+
+  def self.dashboard_filters(cutoff)
+    last = cutoff.in_time_zone(CHILE).to_date.yesterday
+    { from: (last - (PARETO_DAYS - 1)).iso8601, to: last.iso8601, reported_before: cutoff }
+  end
 
   def self.total_bags(metrics)
     counts = metrics.values_at(*BAG_FIELDS.keys)
@@ -65,7 +69,7 @@ class HaverDailyReport
     @production_by_day = dashboard.days.filter_map do |day|
       day.slice(:date, :tons, :rate) if production_range.cover?(day[:date]) && day[:tons]&.positive?
     end
-    load_pareto(last_date)
+    load_pareto
 
     @shifts = slots.map do |date, shift|
       recorded = recent_reports[[ date, shift ]]
@@ -103,11 +107,11 @@ class HaverDailyReport
     { label: "Día completo", range: date..date, coverage: "#{records.size} de #{slots.size} #{shift_label} al corte", totals: totals }
   end
 
-  def load_pareto(last_date)
-    @pareto_range = (last_date - (PARETO_DAYS - 1))..last_date
-    filters = { top: PARETO_LIMIT, from: pareto_range.begin.iso8601, to: pareto_range.end.iso8601, reported_before: cutoff, exclude_unscheduled: "0" }
-    dashboard = EnvasadoraDashboard.new(filters, default_source: "haver", only_producing: true).call
-    @pareto_causes = dashboard.pareto.first(PARETO_LIMIT)
+  def load_pareto
+    report = HaverDashboard.new(self.class.dashboard_filters(cutoff))
+    dashboard = report.dashboard
+    @pareto_range = dashboard.from..dashboard.to
+    @pareto_causes = report.pareto_causes
     @pareto_last_date = dashboard.rows.filter_map { |row| row[:date] if row[:downtime_seconds].positive? }.max
   end
 

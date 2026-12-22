@@ -57,6 +57,11 @@ Las causas restantes se agrupan en Otros para que el Pareto llegue al 100%.
 
 ## Informe Haver y correo diario de LCA
 
+El enlace del correo fija el corte en hora de Chile y muestra los 30 días hasta
+el día anterior. El Pareto web y el del correo muestran las diez primeras causas
+sin agrupar el resto en «Otros». El acumulado y el resumen incluyen todas las causas.
+Sin corte, la web abre los últimos 30 días con referencia a la última fecha disponible.
+
 En el Informe Haver y su correo se aplican las mismas fórmulas que en PTM (−F −O).
 Las horas efectivas son las programadas menos fallas y detenciones operacionales,
 incluido el mantenimiento y el tiempo «No programada» dentro del turno.

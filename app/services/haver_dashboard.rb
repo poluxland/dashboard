@@ -1,10 +1,11 @@
 class HaverDashboard
   class InvalidFilter < StandardError; end
 
+  PARETO_LIMIT = 10
   DEFAULT_IDEAL = 50.0
   ESTIMATED_FAILURE_RATE = 0.15
 
-  attr_reader :ideal, :days, :shifts, :totals, :dashboard
+  attr_reader :ideal, :days, :shifts, :totals, :dashboard, :pareto_causes
 
   def initialize(params = {})
     values = params.to_h.stringify_keys
@@ -16,10 +17,11 @@ class HaverDashboard
     filters = if values["from"].present? || values["to"].present?
       values.slice("from", "to")
     else
-      { "period" => EnvasadoraDashboard::PERIODS.key?(values["period"]) ? values["period"] : "previous" }
+      { "period" => EnvasadoraDashboard::PERIODS.key?(values["period"]) ? values["period"] : "30" }
     end
     cutoff = values["reported_before"]
-    @dashboard = EnvasadoraDashboard.new(filters.merge("reported_before" => cutoff, "exclude_unscheduled" => "0"), default_source: "haver", only_producing: true).call
+    @dashboard = EnvasadoraDashboard.new(filters.merge("top" => PARETO_LIMIT, "reported_before" => cutoff, "exclude_unscheduled" => "0"), default_source: "haver", only_producing: true).call
+    @pareto_causes = @dashboard.pareto.first(PARETO_LIMIT)
     producing_rows = @dashboard.rows
     # Keep recorded losses on days with no good production in the bag totals.
     reports = EnvasadoraReport.where(date: @dashboard.from..@dashboard.to)
@@ -44,6 +46,10 @@ class HaverDashboard
     @totals = summarize(@rows)
   rescue ArgumentError
     raise InvalidFilter, "Revisa el rendimiento ideal."
+  end
+
+  def pareto_chart
+    { labels: pareto_causes.pluck(:label), minutes: pareto_causes.pluck(:minutes), cumulative: pareto_causes.pluck(:cumulative) }
   end
 
   def totals_for(&filter)

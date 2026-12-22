@@ -27,6 +27,7 @@ class HaverDailyMailer < ReportMailer
   def report(scheduled_at:, test: false)
     @report = HaverDailyReport.new(scheduled_at: scheduled_at)
     @cutoff_label = @report.cutoff.strftime("%d/%m/%Y %H:%M")
+    @report_url = haver_dashboard_url(cutoff: @report.cutoff.iso8601(6))
     @test = test
     @title = "Informe diario Haver · La Calera"
     @production_chart_url = attach_chart(PRODUCTION_CHART_FILENAME, HaverEmailChart.production(@report.production_by_day))
