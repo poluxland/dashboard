@@ -167,6 +167,24 @@ class TasksControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[type=checkbox][checked]", count: 1
   end
 
+  test "completed cards replace urgency with a green badge and keep the full detail accessible" do
+    sign_in_with_google(email: @task.creator_email)
+    @task.update!(status: "done", priority: "urgent", description: "Detalle de cierre")
+    get tasks_path
+    assert_select "article[draggable=true] .card-body.py-2" do
+      assert_select ".badge.text-bg-success", text: "Terminado"
+      assert_select ".text-bg-danger", count: 0
+      assert_select "a.stretched-link[href=?]", task_path(@task), text: @task.title
+    end
+    assert_not_includes response.body, "Detalle de cierre"
+    get task_path(@task)
+    assert_select "article", text: /Detalle de cierre/
+    assert_select "a[href=?]", edit_task_path(@task)
+    @task.update!(status: "in_progress")
+    get tasks_path
+    assert_select "article .badge.text-bg-danger", text: "Urgente"
+  end
+
   test "grouping by class puts completed tasks last while preserving due date order" do
     sign_in_with_google(email: @task.creator_email)
     done = @task.dup
