@@ -22,6 +22,28 @@ class EnvasadoraDashboardTest < ActiveSupport::TestCase
     EnvasadoraDashboard.new({ from: @date.iso8601, to: @date.iso8601 }.merge(params), default_source: "haver").call
   end
 
+  test "a confirmed short Haver shift uses declared hours without charging startup across neighboring shifts" do
+    date = Date.new(2026, 10, 16)
+    report(date: date, shift: "TT")
+    report(date: date, shift: "TN", production: 3456, hours: 2.5).update!(source_data: { "limited_haver_shift" => true })
+    report(date: date.next_day, shift: "TM")
+    event(at: Time.utc(2026, 10, 16, 20, 42, 15), seconds: 9.hours.to_i, impact: "No programada", reason: "Inicio de turno")
+    event(at: Time.utc(2026, 10, 17, 5, 42, 15), seconds: 3600, impact: "No programada", reason: "Inicio de turno")
+
+    haver = HaverDashboard.new(from: date.iso8601, to: date.next_day.iso8601)
+    night = haver.shifts.find { |shift| shift[:shift] == "TN" }
+    assert_equal 3456, night[:good_bags]
+    assert_in_delta 2.5, night[:available_hours]
+    assert_in_delta 2.5, night[:operating_hours]
+    assert_in_delta 0, night[:estimated_failure_hours]
+    assert_in_delta 34.56, night[:rate]
+    assert_in_delta 60, haver.dashboard.pareto.sole[:minutes]
+    row = haver.dashboard.rows.find { |r| r[:shift] == "TN" }
+    assert_empty row[:causes]
+    assert_equal 0, row[:observed_seconds]
+    assert_equal 9, haver.dashboard.planned_hours_for(row, "horas_vento")
+  end
+
   test "uses latest report per date and shift without adding inventory or other machines" do
     report(production: 900)
     latest = report(production: 120)

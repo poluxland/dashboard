@@ -172,12 +172,12 @@
       <tbody>
       <% @detail_rows.each do |row| %>
         <% report = row[:report] %>
-        <% shift_hours = dashboard_number(row[:planned_hours], suffix: " h") %>
         <tr>
           <td class="text-nowrap"><%= l row[:date] %></td>
           <td><%= EnvasadoraDashboard::DAYS[row[:date].cwday - 1] %></td>
           <td><%= row[:shift] %></td>
           <% machines.each do |_label, quantity, hours_field| %>
+            <% shift_hours = dashboard_number(@dashboard.planned_hours_for(row, hours_field), suffix: " h") %>
             <td class="text-end">
               <%= dashboard_number(report.value_for_analytics(quantity), precision: 0) %>
               <span class="d-block text-body-secondary text-nowrap">(<%= dashboard_number(report.value_for_analytics(hours_field), suffix: " h") %> / <%= shift_hours %>)</span>

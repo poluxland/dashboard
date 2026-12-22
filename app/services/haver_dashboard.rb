@@ -60,7 +60,7 @@ class HaverDashboard
     bags = summarize_bags(rows)
     rows = rows.select { |row| row[:production]&.positive? }
     tons = rows.sum { |row| row[:production] } * 0.025 if rows.any?
-    recorded, missing = rows.partition { |row| row[:observed_seconds].positive? }
+    recorded, missing = rows.partition { |row| row[:limited_haver_shift] || row[:observed_seconds].positive? }
     available = rows.sum { |row| row[:planned_hours] } * 3600.0
     estimated_operation = missing.sum { |row| estimated_operation_seconds(row) }
     estimated_failures = estimated_operation * ESTIMATED_FAILURE_RATE
@@ -77,7 +77,8 @@ class HaverDashboard
       available_hours: available / 3600, operating_hours: operating / 3600,
       operational_stop_hours: [ available - operating - failures, 0 ].max / 3600.0, failure_hours: failures / 3600,
       reports: rows.size, missing_vorne: missing.size, estimated_failure_hours: estimated_failures / 3600,
-      partial_vorne: recorded.count { |row| row[:coverage] < 100 })
+      limited_shifts: recorded.count { |row| row[:limited_haver_shift] },
+      partial_vorne: recorded.count { |row| !row[:limited_haver_shift] && row[:coverage] < 100 })
   end
 
   def estimated_operation_seconds(row)

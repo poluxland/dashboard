@@ -76,7 +76,8 @@ class EnvasadoraDashboard
   def machine_summaries
     @machine_summaries ||= EnvasadoraReportPresenter::PRODUCTION.map do |label, quantity_field, hours_field, factor, *_rest|
       values = @rows.map do |row|
-        { production: row[:report].value_for_analytics(quantity_field), hours: row[:report].value_for_analytics(hours_field), planned: row[:planned_hours] }
+        { production: row[:report].value_for_analytics(quantity_field), hours: row[:report].value_for_analytics(hours_field),
+          planned: planned_hours_for(row, hours_field) }
       end
       quantities = values.filter_map { |value| value[:production] }
       timed = values.select { |value| !value[:hours].nil? }
@@ -91,6 +92,12 @@ class EnvasadoraDashboard
         reported_shifts: quantities.size, timed_shifts: timed.size, incomplete_shifts: incomplete
       }
     end
+  end
+
+  def planned_hours_for(row, hours_field)
+    return row[:planned_hours] if hours_field == "horas_haver" || !row[:limited_haver_shift]
+
+    EnvasadoraShiftSchedule.hours(row[:date], row[:shift])
   end
 
   def stock_summaries
@@ -177,6 +184,14 @@ class EnvasadoraDashboard
       row[:production] = production.none?(&:nil?) ? production.sum(&:to_f) : nil
       row[:hours] = hours.none?(&:nil?) ? hours.sum(&:to_f) : nil
       row[:report] = report
+      next unless report.source_data["limited_haver_shift"] == true
+
+      declared = report.value_for_analytics("horas_haver").to_f
+      next unless declared.positive? && declared < row[:planned_hours] && report.value_for_analytics("prodhaver").to_f.positive?
+
+      # The actual operating window is unknown. Keep the original boundaries for clipping adjacent events.
+      row[:limited_haver_shift] = true
+      row[:planned_hours] = declared
     end
   end
 
@@ -212,6 +227,8 @@ class EnvasadoraDashboard
   end
 
   def add_segment(row, event, interval)
+    return if row[:limited_haver_shift] && event.reason == "Inicio de turno"
+
     seconds = (interval.last - interval.first).to_f
     row[:observed] << interval
     impact = event.impact
