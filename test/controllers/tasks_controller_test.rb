@@ -167,6 +167,19 @@ class TasksControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[type=checkbox][checked]", count: 1
   end
 
+  test "grouping by class puts completed tasks last while preserving due date order" do
+    sign_in_with_google(email: @task.creator_email)
+    done = @task.dup
+    done.update!(title: "Terminada", status: "done", due_on: @task.due_on.yesterday)
+    active = @task.dup
+    active.update!(title: "En curso", status: "in_progress", due_on: @task.due_on.tomorrow)
+
+    get tasks_path, params: { group_by: "category", assignee: @task.assignee_emails.first }
+    assert_response :success
+    assert_equal [ @task, active, done ].map { |task| task_path(task) },
+                 css_select("article a.stretched-link").map { |link| link["href"] }
+  end
+
   test "board groups by plant and category without enabling status dragging" do
     sign_in_with_google(email: "jose.jerez@msindustrial.cl")
     %w[plant category].each do |group|
