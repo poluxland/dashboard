@@ -13,7 +13,7 @@
     <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3">
       <% [
         ["duration", "Duración del turno", 480, "min", "Usa minutos enteros. Un turno de 8 h dura 480 min."],
-        ["failures", "Fallas", 30, "min", "Incluye las fallas sin causa registrada."],
+        ["failures", "Fallas", 30, "min", "Ingresa solo fallas con causa registrada."],
         ["pauses", "Detenciones operacionales", 60, "min", "Incluye colación, cambios y mantenimiento programado. No repitas los minutos de falla."],
         ["bags", "Sacos producidos", 15600, "sacos", "Cada saco de 25 kg equivale a 0,025 toneladas."]
       ].each do |key, label, value, unit, hint| %>

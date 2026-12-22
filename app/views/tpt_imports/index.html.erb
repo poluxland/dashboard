@@ -13,7 +13,7 @@
   </div></div>
 
   <h2 class="h5">Histórico acumulado · <%= number_with_delimiter(@event_count) %> eventos</h2>
-  <p class="small text-body-secondary">Horas calculadas desde los eventos únicos cargados; no se suman porcentajes del archivo.</p>
+  <p class="small text-body-secondary">El histórico excluye los eventos sin causa registrada. Los conteos de carga conservan todas las filas importadas.</p>
   <% if @negative_count.positive? %>
     <div class="alert alert-warning"><%= @negative_count %> eventos tienen duración negativa en el archivo de origen. Se conservan para revisión y se excluyen de las horas acumuladas.</div>
   <% end %>

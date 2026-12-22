@@ -99,21 +99,21 @@ class EnvasadoraDashboardTest < ActiveSupport::TestCase
     assert_nil result.production_per_hour
   end
 
-  test "counts Missing Reason as a failure without changing production or the original event" do
+  test "excludes Missing Reason without changing production or the original event" do
     report(production: 100)
     event(at: Time.utc(2026, 10, 15, 6), seconds: 3600, impact: "Correr", reason: "Running Normally")
     event(at: Time.utc(2026, 10, 15, 7), seconds: 1800, reason: "Cintas Haver")
     event(at: Time.utc(2026, 10, 15, 7, 30), seconds: 3600, reason: " Missing reason ")
     result = dashboard
     assert_equal 100, result.production_total
-    assert_equal 2, result.rows.sole[:event_count]
-    assert_in_delta 150 * 60, result.rows.sole[:observed_seconds]
-    assert_in_delta 40, result.availability
-    assert_in_delta 0.5, result.mtbf
-    assert_in_delta 45, result.mttr
-    assert_equal [ "Falla sin causa registrada", "Cintas Haver" ], result.charts[:pareto][:labels]
-    assert_equal "Falla sin causa registrada", result.rows.sole[:major_cause].first
-    assert_equal 90, dashboard(pareto: "impact").pareto.sole[:minutes]
+    assert_equal 1, result.rows.sole[:event_count]
+    assert_in_delta 90 * 60, result.rows.sole[:observed_seconds]
+    assert_in_delta 100.0 * 2 / 3, result.availability
+    assert_in_delta 1, result.mtbf
+    assert_in_delta 30, result.mttr
+    assert_equal [ "Cintas Haver" ], result.charts[:pareto][:labels]
+    assert_equal "Cintas Haver", result.rows.sole[:major_cause].first
+    assert_equal 30, dashboard(pareto: "impact").pareto.sole[:minutes]
     assert @import.tpt_events.exists?(reason: " Missing reason ")
     assert_equal 3, @import.tpt_events.count
   end

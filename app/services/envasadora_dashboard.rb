@@ -27,8 +27,8 @@ class EnvasadoraDashboard
     @shifts = selected(@params["shifts"], SHIFTS)
     @weekdays = selected(@params["weekdays"], (1..7).map(&:to_s)).map(&:to_i)
     dates = [ EnvasadoraReport.minimum(:date), EnvasadoraReport.maximum(:date),
-              TptEvent.minimum(:started_at)&.then { |time| operational_date(time) },
-              TptEvent.maximum(:started_at)&.then { |time| operational_date(time) } ].compact
+              TptEvent.with_reason.minimum(:started_at)&.then { |time| operational_date(time) },
+              TptEvent.with_reason.maximum(:started_at)&.then { |time| operational_date(time) } ].compact
     @available_from, @available_to = dates.minmax
     last = @available_to || Time.current.in_time_zone("America/Santiago").to_date
     @from = parse_date(@params["from"], last - 29)
@@ -188,7 +188,7 @@ class EnvasadoraDashboard
     return if windows.empty?
     lower = windows.first[:start]
     upper = windows.last[:finish]
-    scope = TptEvent.all
+    scope = TptEvent.with_reason
     scope = scope.where(created_at: ..@reported_before) if @reported_before
     scope.where(started_at: lower...upper).where("duration_seconds < 0").pluck(:started_at).each do |time|
       index = windows.bsearch_index { |row| row[:finish] > time }
@@ -214,9 +214,8 @@ class EnvasadoraDashboard
   def add_segment(row, event, interval)
     seconds = (interval.last - interval.first).to_f
     row[:observed] << interval
-    missing_reason = event.reason.strip.casecmp?("Missing Reason")
-    impact = missing_reason ? "Parada no planificada" : event.impact
-    reason = missing_reason ? "Falla sin causa registrada" : event.reason
+    impact = event.impact
+    reason = event.reason
     running = impact == "Correr"
     unscheduled = impact == "No programada"
     row[:scheduled] << interval unless unscheduled

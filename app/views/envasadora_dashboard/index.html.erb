@@ -45,7 +45,7 @@
             </div>
           </div>
           <p class="small text-body-secondary mt-3 mb-0">Sin selección de turnos o días se incluyen todos.</p>
-          <p class="small text-body-secondary mt-2 mb-0">Las detenciones con “Missing Reason” en Vorne cuentan como fallas sin causa registrada.</p>
+          <p class="small text-body-secondary mt-2 mb-0">Se excluyen los eventos de Vorne sin causa registrada.</p>
           <div class="d-flex gap-2 flex-wrap mt-3">
             <%= form.submit "Aplicar filtros", class: "btn btn-primary" %>
             <%= link_to "Restablecer", envasadora_dashboard_path, class: "btn btn-outline-secondary" %>

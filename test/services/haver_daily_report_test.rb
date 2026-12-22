@@ -117,7 +117,7 @@ class HaverDailyReportTest < ActiveSupport::TestCase
     assert_includes message.text_part.decoded, "Del 28/10 al 03/11"
   end
 
-  test "Pareto includes 30 days of reported detentions including Missing Reason" do
+  test "Pareto includes 30 days of reported detentions excluding Missing Reason" do
     day = Date.new(2026, 11, 18)
     start = day - 29
     cutoff = HaverDailyReport.cutoff_for(day.next_day)
@@ -132,9 +132,9 @@ class HaverDailyReportTest < ActiveSupport::TestCase
     report = HaverDailyReport.new(scheduled_at: cutoff)
     assert_equal start..day, report.pareto_range
     assert_equal day, report.pareto_last_date
-    assert_equal [ "Falla sin causa registrada", "Falla en cinta", "Revisión" ], report.pareto_causes.pluck(:label)
-    assert_equal [ 150, 30, 15 ], report.pareto_causes.pluck(:minutes)
-    assert_in_delta 100.0 * 150 / 195, report.pareto_causes.first[:cumulative]
+    assert_equal [ "Falla en cinta", "Revisión" ], report.pareto_causes.pluck(:label)
+    assert_equal [ 30, 15 ], report.pareto_causes.pluck(:minutes)
+    assert_in_delta 100.0 * 30 / 45, report.pareto_causes.first[:cumulative]
     assert_equal 100, report.pareto_causes.last[:cumulative]
 
     message = HaverDailyMailer.report(scheduled_at: cutoff, test: true).message
@@ -144,7 +144,7 @@ class HaverDailyReportTest < ActiveSupport::TestCase
     assert image.body.decoded.start_with?(HaverEmailChart::PNG_SIGNATURE)
     assert_includes message.html_part.decoded, image.url
     assert_includes message.text_part.decoded, "Falla en cinta · 30 min"
-    assert_includes message.text_part.decoded, "Falla sin causa registrada · 150 min"
+    assert_no_match(/Falla sin causa|Missing Reason/i, message.text_part.decoded)
   end
 
   test "worker uses Chilean 05:00 in both seasons and sends a weekday slot once" do

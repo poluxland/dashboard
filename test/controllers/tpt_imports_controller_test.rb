@@ -37,6 +37,24 @@ class TptImportsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".alert-warning", text: /1 eventos tienen duración negativa/
   end
 
+  test "excluye razones ausentes del histórico y del detalle sin borrar originales" do
+    sign_in_with_google
+    reasons = [ "Missin Reason", " MISSING_reason ", "Falla sin causa", "Falla sin causa registrada",
+                "Sin razón", "Causa no identificada", "Sin motivo", "Falla sin causa registrada en sensor 2" ]
+    report = TptImport.create!(filename: "vorne.xlsx", author_email: "test@msindustrial.cl", imported_count: reasons.size)
+    reasons.each_with_index do |reason, index|
+      report.tpt_events.create!(source_row: index + 1, impact: "Parada no planificada", production_state: "Abajo",
+        reason: reason, started_at: Time.utc(2026, 10, 15), duration_seconds: 3600, source_fingerprint: SecureRandom.hex)
+    end
+
+    get tpt_imports_url
+    assert_select "h2", text: /Histórico acumulado · 1 eventos/
+    assert_select ".card-body .h4", text: /1[.,]00 h/
+    get tpt_import_url(report)
+    assert_select "tbody tr", count: 1, text: /sensor 2/
+    assert_equal reasons.size, report.tpt_events.count
+  end
+
   test "importa un informe válido y pagina el detalle" do
     sign_in_with_google
     file = Tempfile.new([ "ventohaver", ".xlsx" ])

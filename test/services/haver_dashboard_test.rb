@@ -15,13 +15,13 @@ class HaverDashboardTest < ActiveSupport::TestCase
     HaverDashboard.new(period: "7", ideal: ideal)
   end
 
-  test "Missing Reason counts toward downtime and reliability like a diagnosed failure" do
+  test "Missing Reason is excluded from downtime and reliability" do
     TptEvent.find_by!(reason: "Cintas Haver").update!(reason: "Missing Reason")
     summary = dashboard.totals
-    assert_in_delta 1, summary[:failure_hours]
-    assert_in_delta 80, summary[:reliability]
-    assert_in_delta 100.0 * 4 / 6, summary[:availability]
-    assert_in_delta 50, summary[:rate]
+    assert_in_delta 0, summary[:failure_hours]
+    assert_in_delta 100, summary[:reliability]
+    assert_in_delta 100.0 * 5 / 6, summary[:availability]
+    assert_in_delta 40, summary[:rate]
   end
 
   test "quality subtracts broken and discarded bags from reported good production" do
@@ -207,7 +207,7 @@ class HaverDashboardTest < ActiveSupport::TestCase
     date = Date.new(2026, 11, 16)
     @report.update!(date: date, prodhaver: 15_600, horas_haver: 3)
     source = TptImport.first
-    [ [ 0, 390, "Correr", "Running Normally" ], [ 390, 30, "Parada no planificada", "Missing Reason" ],
+    [ [ 0, 390, "Correr", "Running Normally" ], [ 390, 30, "Parada no planificada", "Cintas Haver" ],
       [ 410, 40, "No programada", "Colación" ], [ 450, 30, "Parada planificada", "Mantenimiento" ] ].each do |start, minutes, impact, reason|
       source.tpt_events.create!(started_at: Time.utc(2026, 11, 16, 6) + start.minutes, duration_seconds: minutes * 60,
         impact: impact, reason: reason, production_state: "Estado", source_row: start + 100, source_fingerprint: SecureRandom.hex)

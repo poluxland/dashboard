@@ -46,9 +46,10 @@ en **Turnos, días y filtros adicionales**, con el mismo estilo desplegable de
 la sección de horarios y metodología. Los indicadores, gráficos y tablas siguen visibles. El aviso amarillo
 de duraciones negativas no se muestra aquí; esos eventos siguen excluidos.
 
-Los eventos “Missing Reason” cuentan como fallas no planificadas en los indicadores
-de Envasadora, el Informe Haver y el correo diario. El Pareto los agrupa como
-**Falla sin causa registrada**. Se conserva el registro original de Vorne.
+El histórico TPT, Envasadora, el Informe Haver y el correo diario excluyen los
+eventos sin causa registrada (“Missing Reason”, “Missin Reason”, “Falla sin causa”
+y variantes). No aportan tiempo observado, detenciones ni fallas. Se conservan
+los registros originales de Vorne y los conteos de carga.
 
 TPT no proporciona una columna independiente de equipo y otra de diagnóstico de
 falla. Por eso se conserva su clasificación real sin inventar esa separación.

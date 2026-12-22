@@ -78,7 +78,7 @@ class EnvasadoraDashboardControllerTest < ActionDispatch::IntegrationTest
     assert_select ".alert-danger", text: /fechas válidas/
   end
 
-  test "Missing Reason is always included as a failure" do
+  test "Missing Reason is excluded" do
     sign_in_with_google
     measurements = EnvasadoraReport::SILOS.values.flat_map { |silo| silo[:readings] }.index_with { 10 }
     EnvasadoraReport.create!(measurements.merge(date: Date.new(2026, 10, 15), turno: "TM", prodhaver: 100, horas_haver: 2, author_email: "test@msindustrial.cl"))
@@ -88,6 +88,6 @@ class EnvasadoraDashboardControllerTest < ActionDispatch::IntegrationTest
     get envasadora_dashboard_path, params: filters
     assert_response :success
     assert_select "input[name=include_missing_reason]", count: 0
-    assert_select "#envasadora-pareto-detail tbody", text: /Falla sin causa registrada/
+    assert_select "#envasadora-pareto-detail tbody td", "Sin detenciones."
   end
 end

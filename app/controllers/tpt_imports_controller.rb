@@ -18,15 +18,16 @@ class TptImportsController < ApplicationController
 
   def show
     @report = TptImport.find(params[:id])
-    @pagy, @events = pagy(@report.tpt_events.order(started_at: :desc, id: :desc), limit: 100)
+    @pagy, @events = pagy(@report.tpt_events.with_reason.order(started_at: :desc, id: :desc), limit: 100)
   end
 
   private
 
   def load_dashboard
     @imports = TptImport.order(created_at: :desc, id: :desc).limit(30)
-    @event_count = TptEvent.count
-    @negative_count = TptEvent.where("duration_seconds < 0").count
-    @hours_by_impact = TptEvent.nonnegative.group(:impact).sum(:duration_seconds)
+    events = TptEvent.with_reason
+    @event_count = events.count
+    @negative_count = events.where("duration_seconds < 0").count
+    @hours_by_impact = events.nonnegative.group(:impact).sum(:duration_seconds)
   end
 end
