@@ -20,7 +20,8 @@ class HaverDashboard
       { "period" => EnvasadoraDashboard::PERIODS.key?(values["period"]) ? values["period"] : "30" }
     end
     cutoff = values["reported_before"]
-    @dashboard = EnvasadoraDashboard.new(filters.merge("top" => PARETO_LIMIT, "reported_before" => cutoff, "exclude_unscheduled" => "0"), default_source: "haver", only_producing: true).call
+    @dashboard = EnvasadoraDashboard.new(filters.merge("top" => PARETO_LIMIT, "reported_before" => cutoff, "exclude_unscheduled" => "0"),
+      default_source: "haver", only_producing: true, count_stops_over_seconds: 5.minutes.to_i).call
     @pareto_causes = @dashboard.pareto.first(PARETO_LIMIT)
     producing_rows = @dashboard.rows
     # Keep recorded losses on days with no good production in the bag totals.

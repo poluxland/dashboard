@@ -15,7 +15,8 @@ class EnvasadoraDashboard
               :rows, :pareto, :charts, :production_title, :negative_count, :duplicate_report_count,
               :available_from, :available_to
 
-  def initialize(params = {}, default_source:, only_producing: false)
+  def initialize(params = {}, default_source:, only_producing: false, count_stops_over_seconds: 0)
+    @count_stops_over_seconds = count_stops_over_seconds
     @only_producing = only_producing
     @params = params.to_h.stringify_keys
     @reported_before = @params["reported_before"]
@@ -258,12 +259,14 @@ class EnvasadoraDashboard
     end
     return if running || (@exclude_unscheduled && unscheduled)
     row[:selected_stops] << interval
-    row[:event_ids] << event.id
+    # Qualify the original stop once, even when its minutes span two shifts.
+    counted = event.duration_seconds > @count_stops_over_seconds
+    row[:event_ids] << event.id if counted
     row[:causes][reason] += seconds
     label = { "reason" => reason, "impact" => impact, "production_state" => event.production_state }.fetch(@pareto_mode)
     group = @pareto_groups[label]
     group[:seconds] += seconds
-    group[:ids][event.id] = true
+    group[:ids][event.id] = true if counted
   end
 
   def union_seconds(intervals)

@@ -41,6 +41,7 @@ class HaverDashboardControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[name=cutoff][value=?]", cutoff.iso8601(6)
     assert_select "#haver-pareto-detail tbody tr", count: 10
     assert_select "#haver-pareto dd", text: "66 min"
+    assert_select "#haver-pareto dd", text: "6"
     data = JSON.parse(Nokogiri::HTML(response.body).at_css("[data-haver-dashboard-pareto-value]")["data-haver-dashboard-pareto-value"])
     causes = HaverDailyReport.new(scheduled_at: cutoff).pareto_causes
     assert_equal (2..11).to_a.reverse.map { |i| "Causa #{i}" }, data["labels"]
@@ -66,7 +67,7 @@ class HaverDashboardControllerTest < ActionDispatch::IntegrationTest
     end
     assert_select "#haver-pareto > .col-lg-3 h3", "Resumen del período"
     assert_select "#haver-pareto dt", "Tiempo total de detenciones"
-    assert_select "#haver-pareto dt", "Eventos de detención"
+    assert_select "#haver-pareto dt", "Detenciones de más de 5 min"
     assert_select "#haver-pareto dt", "Principal causa por tiempo"
     assert_select 'canvas[data-haver-dashboard-target="bagCounts"]', count: 1
     assert_select "#haver-pareto-detail"

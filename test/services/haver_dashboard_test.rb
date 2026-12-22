@@ -15,6 +15,20 @@ class HaverDashboardTest < ActiveSupport::TestCase
     HaverDashboard.new(period: "7", ideal: ideal)
   end
 
+  test "counts stops strictly longer than five minutes while retaining every minute" do
+    TptEvent.delete_all
+    [ 299, 300, 300.001 ].each_with_index do |seconds, index|
+      TptImport.first.tpt_events.create!(started_at: Time.utc(2026, 11, 14, 6) + index.hours, duration_seconds: seconds,
+        impact: "Parada no planificada", reason: "Cintas", production_state: "Abajo",
+        source_row: index + 1, source_fingerprint: SecureRandom.hex)
+    end
+    result = dashboard
+    assert_equal 1, result.pareto_causes.sole[:events]
+    assert_equal 1, result.dashboard.rows.sole[:event_count]
+    assert_in_delta 899.001, result.pareto_causes.sole[:minutes] * 60
+    assert_in_delta 899.001, result.dashboard.rows.sole[:downtime_seconds]
+  end
+
   test "effective rate counts slow rotation once and respects the shift boundary" do
     TptEvent.delete_all
     [ [ 5, 3 ], [ 7, 2 ] ].each do |hour, duration|
