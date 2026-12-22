@@ -7,20 +7,23 @@
     <% end %>
   </div>
   <p class="text-body-secondary">Datos del reporte de envasadora y de Vorne. Los indicadores operacionales consideran turnos con producción Haver. El registro de calidad incluye las pérdidas informadas en turnos sin producción.</p>
-  <%= form_with url: haver_dashboard_path, method: :get, data: { turbo: false }, class: "card card-body mb-4" do |f| %>
+  <%= form_with url: haver_dashboard_path, id: "haver-range", method: :get, data: { turbo: false }, class: "card card-body mb-4" do |f| %>
     <% if @cutoff %><%= hidden_field_tag :cutoff, @cutoff.iso8601(6) %><% end %>
-    <div class="d-flex flex-wrap gap-2 mb-3" aria-label="Períodos rápidos">
-      <% EnvasadoraDashboard::PERIODS.each do |period, label| %>
-        <%= button_tag label, name: :period, value: period, class: class_names("btn btn-sm", @report.dashboard.period == period ? "btn-primary" : "btn-outline-primary"), aria: { current: @report.dashboard.period == period } %>
-      <% end %>
-    </div>
     <div class="row g-3 align-items-end">
-      <div class="col-md-4"><%= f.label :ideal, "Rendimiento ideal del supervisor (ton/h)", class: "form-label" %><%= f.number_field :ideal, value: @report.ideal, min: "0.01", step: "any", class: "form-control" %></div>
-      <div class="col-md-2"><%= button_tag "Aplicar ideal", name: :period, value: @report.dashboard.period, class: "btn btn-primary" %></div>
+      <div class="col-sm-5">
+        <%= f.label :from, "Desde", class: "form-label" %>
+        <%= f.date_field :from, value: @report.dashboard.from, required: true, class: "form-control" %>
+      </div>
+      <div class="col-sm-5">
+        <%= f.label :to, "Hasta", class: "form-label" %>
+        <%= f.date_field :to, value: @report.dashboard.to, required: true, class: "form-control" %>
+      </div>
+      <div class="col-sm-2"><%= f.submit "Consultar", class: "btn btn-primary w-100" %></div>
     </div>
   <% end %>
-  <p class="small text-body-secondary">Consulta del <%= l @report.dashboard.from %> al <%= l @report.dashboard.to %>. <% if @cutoff %>Corte del correo <%= @cutoff.strftime("%d/%m/%Y %H:%M") %> · hora de Chile.<% end %> Los gráficos y resúmenes consideran el mismo período. Los períodos rápidos se basan en la última fecha con datos.</p>
-  <%= render "envasadora_dashboard/day", day: @day, filters: @day_filters if @day %>
+  <% if @cutoff %>
+    <p class="small text-body-secondary">Corte del correo <%= @cutoff.strftime("%d/%m/%Y %H:%M") %> · hora de Chile. <%= link_to "Ver datos actualizados", haver_dashboard_path(from: @report.dashboard.from, to: @report.dashboard.to, ideal: @report.ideal) %></p>
+  <% end %>
   <% if @report.totals[:limited_shifts].positive? %>
     <p class="small text-body-secondary">En <%= @report.totals[:limited_shifts] %> turnos de operación acotada se usan las horas declaradas y se omite la marca «Inicio de turno» de Vorne.</p>
   <% end %>
@@ -43,7 +46,15 @@
     ["Sacos no reconocidos, rotos y descartados", "bagCounts", [["No reconocidos", :unrecognized_bags, " sacos"], ["Rotos", :broken_bags, " sacos"], ["Descartados", :discarded_bags, " sacos"]]]
   ].each do |title, target, metrics| %>
     <section class="row g-3 mb-4">
-      <div class="col-lg-9"><div class="card card-body h-100"><h2 class="h5"><%= title %></h2><div style="height: 310px"><canvas data-haver-dashboard-target="<%= target %>" role="img" aria-label="<%= title %> por día"></canvas></div></div></div>
+      <div class="col-lg-9"><div class="card card-body h-100"><h2 class="h5"><%= title %></h2>
+        <% if target == "production" %>
+          <div class="d-flex align-items-center flex-wrap gap-2 mb-2 small">
+            <%= label_tag :ideal, "Rendimiento ideal (ton/h)" %>
+            <%= number_field_tag :ideal, @report.ideal, form: "haver-range", min: "0.01", step: "any", class: "form-control form-control-sm w-auto" %>
+            <%= button_tag "Aplicar ideal", form: "haver-range", class: "btn btn-sm btn-outline-primary" %>
+          </div>
+        <% end %>
+        <div style="height: 310px"><canvas data-haver-dashboard-target="<%= target %>" role="img" aria-label="<%= title %> por día"></canvas></div></div></div>
       <div class="col-lg-3"><div class="card card-body h-100 bg-body-tertiary"><h3 class="h6">Resumen del período</h3><dl class="mb-0">
         <% if target == "production" %>
           <dt class="small fw-normal mt-2">Producción con giro registrado</dt>

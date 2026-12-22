@@ -1,48 +1,21 @@
 require "test_helper"
 
 class HaverDashboardControllerTest < ActionDispatch::IntegrationTest
-  test "daily minutes include unnamed failures, shift start and overnight events without double counting" do
-    fields = EnvasadoraReport::SILOS.values.flat_map { |silo| silo[:readings] }.index_with { 10 }
-    email = "test@msindustrial.cl"
-    EnvasadoraReport.create!(fields.merge(date: "2026-12-21", turno: "TN", prodhaver: 1000, horas_haver: 4, author_email: email))
-    source = TptImport.create!(filename: "day.xlsx", author_email: email)
-    [
-      [ "Inicio de turno", "No programada", 0, 20 ],
-      [ "Missing Reason", "Parada no planificada", 15, 15 ],
-      [ "Cintas", "Parada no planificada", 150, 10 ],
-      [ "Running Normally", "Correr", 470, 30 ]
-    ].each_with_index do |(reason, impact, offset, minutes), i|
-      source.tpt_events.create!(reason: reason, impact: impact, production_state: "Estado",
-        source_fingerprint: SecureRandom.hex, source_row: i + 1, started_at: Time.utc(2026, 12, 21, 22) + offset.minutes,
-        duration_seconds: minutes * 60)
-    end
-
-    get haver_dashboard_path, params: { day: "2026-12-21", period: "7" }
-    assert_response :success
-    assert_select "#consulta-diaria input[name=period][value='7']"
-    assert_select "#consulta-diaria tbody tr" do |rows|
-      minutes = rows.to_h { |row| [ row.at_css("th").text, row.at_css("td").text ] }
-      assert_equal "20", minutes["Inicio de turno"]
-      assert_equal "10", minutes["Fallas sin identificar"]
-      assert_equal "10", minutes["Fallas identificadas"]
-      assert_equal "10", minutes["Operación normal"]
-      assert_equal "430", minutes["Sin datos TPT"]
-      assert_equal "480", minutes["Total"]
-    end
-    get haver_dashboard_path, params: { day: "2026-12-22" }
-    assert_select "#consulta-diaria", text: /No hay turnos/
-  end
-
   test "visitors can consult and filter the report while creating a report requires login" do
     get haver_dashboard_path
     assert_response :success
     assert_select "h1", "Informe Haver · LCA"
     assert_select "a[href=?]", new_envasadora_report_path, count: 0
 
-    get haver_dashboard_path, params: { period: "7", ideal: "55" }
+    get haver_dashboard_path, params: { from: "2026-12-01", to: "2026-12-19", ideal: "55" }
     assert_response :success
-    assert_select 'button[name="period"][value="7"][aria-current="true"]'
-    assert_select "input[name=ideal][value='55.0']"
+    assert_select "#consulta-diaria, button[name=period]", count: 0
+    assert_select "#haver-range input[type=date]", count: 2
+    assert_select "input[name=from][value='2026-12-01']"
+    assert_select "input[name=to][value='2026-12-19']"
+    assert_select "input[name=ideal][form=haver-range][value='55.0']"
+    get haver_dashboard_path, params: { from: "2026-12-19", to: "2026-12-01" }
+    assert_response :unprocessable_entity
 
     get new_envasadora_report_path
     assert_redirected_to login_path
@@ -97,7 +70,6 @@ class HaverDashboardControllerTest < ActionDispatch::IntegrationTest
     assert_select "#haver-pareto dt", "Principal causa por tiempo"
     assert_select 'canvas[data-haver-dashboard-target="bagCounts"]', count: 1
     assert_select "#haver-pareto-detail"
-    assert_select 'button[name="period"][value="30"][aria-current="true"]'
     assert_select "input[name=ideal][value='50.0']"
     assert_select "td[colspan='16']", text: "Sin producción ni pérdidas Haver informadas en este período."
     assert_select "#haver-bag-quality th", text: "Buenos"
@@ -106,7 +78,6 @@ class HaverDashboardControllerTest < ActionDispatch::IntegrationTest
     assert_select "#haver-bag-quality th", text: "Total Haver"
     get haver_dashboard_path, params: { ideal: "50", period: "30" }
     assert_response :success
-    assert_select 'button[name="period"][value="30"][aria-current="true"]'
     assert_select "th", text: "Turno"
     get haver_dashboard_path, params: { ideal: "-5" }
     assert_response :unprocessable_entity

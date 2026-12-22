@@ -1,6 +1,39 @@
 require "test_helper"
 
 class EnvasadoraDashboardControllerTest < ActionDispatch::IntegrationTest
+  test "daily minutes include unnamed failures, shift start and overnight events without double counting" do
+    sign_in_with_google
+    fields = EnvasadoraReport::SILOS.values.flat_map { |silo| silo[:readings] }.index_with { 10 }
+    email = "test@msindustrial.cl"
+    EnvasadoraReport.create!(fields.merge(date: "2026-12-21", turno: "TN", prodhaver: 1000, horas_haver: 4, author_email: email))
+    source = TptImport.create!(filename: "day.xlsx", author_email: email)
+    [
+      [ "Inicio de turno", "No programada", 0, 20 ],
+      [ "Missing Reason", "Parada no planificada", 15, 15 ],
+      [ "Cintas", "Parada no planificada", 150, 10 ],
+      [ "Running Normally", "Correr", 470, 30 ]
+    ].each_with_index do |(reason, impact, offset, minutes), i|
+      source.tpt_events.create!(reason: reason, impact: impact, production_state: "Estado",
+        source_fingerprint: SecureRandom.hex, source_row: i + 1, started_at: Time.utc(2026, 12, 21, 22) + offset.minutes,
+        duration_seconds: minutes * 60)
+    end
+
+    get envasadora_dashboard_path, params: { day: "2026-12-21", period: "7" }
+    assert_response :success
+    assert_select "#consulta-diaria input[name=period][value='7']"
+    assert_select "#consulta-diaria tbody tr" do |rows|
+      minutes = rows.to_h { |row| [ row.at_css("th").text, row.at_css("td").text ] }
+      assert_equal "20", minutes["Inicio de turno"]
+      assert_equal "10", minutes["Fallas sin identificar"]
+      assert_equal "10", minutes["Fallas identificadas"]
+      assert_equal "10", minutes["Operación normal"]
+      assert_equal "430", minutes["Sin datos TPT"]
+      assert_equal "480", minutes["Total"]
+    end
+    get envasadora_dashboard_path, params: { day: "2026-12-22" }
+    assert_select "#consulta-diaria", text: /No hay turnos/
+  end
+
   test "requires corporate session" do
     get envasadora_dashboard_path
     assert_redirected_to login_path

@@ -4,15 +4,13 @@ class HaverDashboardController < ApplicationController
   helper EnvasadoraDashboardHelper
 
   def index
-    filters = params.permit(:period, :ideal).to_h
+    filters = params.permit(:from, :to, :period, :ideal).to_h
     if params[:cutoff].present? && filters[:period].blank?
       @cutoff = parse_cutoff(params[:cutoff])
-      filters.merge!(HaverDailyReport.dashboard_filters(@cutoff))
+      filters.merge!(HaverDailyReport.dashboard_filters(@cutoff)) if filters[:from].blank? && filters[:to].blank?
+      filters[:reported_before] = @cutoff
     end
     @report = HaverDashboard.new(filters)
-    @day_filters = params.permit(:period, :ideal).to_h
-    @day_filters[:cutoff] = @cutoff.iso8601(6) if @cutoff
-    @day = HaverDay.new(@report.dashboard.consultation_date(params[:day]), cutoff: @cutoff)
   rescue HaverDashboard::InvalidFilter, EnvasadoraDashboard::InvalidFilter => error
     flash.now[:alert] = error.message
     @cutoff = nil
