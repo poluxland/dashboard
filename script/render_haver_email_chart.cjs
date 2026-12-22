@@ -25,7 +25,7 @@ function production(days) {
         },
         {
           type: "line",
-          label: "Rendimiento (t/h)",
+          label: "Rendimiento efectivo (t/h)",
           data: days.map(day => day.rate),
           borderColor: "#1d4ed8",
           backgroundColor: "#1d4ed8",
@@ -34,6 +34,11 @@ function production(days) {
           spanGaps: false,
           yAxisID: "rate",
           order: 0
+        },
+        {
+          type: "line", label: "Rendimiento ideal (t/h)", data: days.map(day => day.ideal),
+          borderColor: "#15803d", borderDash: [7, 4], borderWidth: 2,
+          pointRadius: days.length === 1 ? 4 : 0, yAxisID: "rate"
         }
       ]
     },

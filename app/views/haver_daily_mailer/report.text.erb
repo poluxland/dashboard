@@ -19,11 +19,11 @@ TRES TURNOS ANTERIORES
 - <%= label %> · <%= haver_daily_metric(@report.full_day[:totals], key, suffix: unit, precision: precision) %>
 <% end -%>
 
-PRODUCCIÓN Y RENDIMIENTO
+RENDIMIENTO EFECTIVO
 Del <%= @report.production_range.begin.strftime("%d/%m") %> al <%= @report.production_range.end.strftime("%d/%m") %> · días con producción Haver
 <% if @report.production_data? -%>
 <% @report.production_by_day.each do |day| -%>
-<%= day[:date].strftime("%d/%m") %> · Producción <%= dashboard_number(day[:tons], suffix: " t") %> · Rendimiento <%= dashboard_number(day[:rate], suffix: " t/h") %>
+<%= day[:date].strftime("%d/%m") %> · Producción <%= dashboard_number(day[:tons], suffix: " t") %> · Rendimiento efectivo <%= dashboard_number(day[:rate], suffix: " t/h") %>
 <% end -%>
 <% else -%>
 Sin producción Haver informada en este período.

@@ -2,7 +2,7 @@ import EnvasadoraDashboardController from "controllers/envasadora_dashboard_cont
 
 export default class extends EnvasadoraDashboardController {
   static targets = ["production", "indicators", "broken", "bagCounts", "pareto", "error"]
-  static values = { days: Array, pareto: Object }
+  static values = { ideal: Number, days: Array, pareto: Object }
 
   drawCharts() {
     const days = this.daysValue
@@ -15,8 +15,14 @@ export default class extends EnvasadoraDashboardController {
       backgroundColor: color, spanGaps: false, ...options
     })
     this.addChart(this.productionTarget, labels, [
-      series("Producción (t)", "tons", "#93c5fd", { type: "bar", yAxisID: "tons" }),
-      series("Rendimiento (ton/h)", "rate", "#2563eb", { type: "line", yAxisID: "rate" })
+      series("Producción (t)", "tons", "#93c5fd", { type: "bar", yAxisID: "tons", order: 2 }),
+      series("Rendimiento efectivo (ton/h)", "rate", "#2563eb", { type: "line", yAxisID: "rate" }),
+      {
+        label: `Rendimiento ideal (${this.number(this.idealValue)} ton/h)`,
+        data: days.map(() => this.idealValue), yAxisID: "rate", order: 1,
+        borderColor: "#15803d", backgroundColor: "#15803d", borderDash: [7, 4],
+        borderWidth: 2, pointRadius: days.length === 1 ? 4 : 0
+      }
     ], {
       tons: { beginAtZero: true, title: { display: true, text: "Toneladas" } },
       rate: { position: "right", beginAtZero: true, grid: { drawOnChartArea: false }, title: { display: true, text: "Rendimiento (ton/h)" } }

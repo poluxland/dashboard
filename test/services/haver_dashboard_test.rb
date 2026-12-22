@@ -15,13 +15,26 @@ class HaverDashboardTest < ActiveSupport::TestCase
     HaverDashboard.new(period: "7", ideal: ideal)
   end
 
+  test "effective rate counts slow rotation once and respects the shift boundary" do
+    TptEvent.delete_all
+    [ [ 5, 3 ], [ 7, 2 ] ].each do |hour, duration|
+      TptImport.first.tpt_events.create!(started_at: Time.utc(2026, 11, 14, hour), duration_seconds: duration * 3600,
+        impact: "Correr", reason: "Slow and/or Small Stops", production_state: "Corriendo lento",
+        source_row: hour, source_fingerprint: SecureRandom.hex)
+    end
+    result = dashboard(ideal: "60")
+    assert_in_delta 3, result.totals[:rotation_hours]
+    assert_in_delta 200.0 / 3, result.days.sole[:rate]
+    assert_in_delta 200.0 / 3 / 60 * 100, result.totals[:performance]
+  end
+
   test "Missing Reason is excluded from downtime and reliability" do
     TptEvent.find_by!(reason: "Cintas Haver").update!(reason: "Missing Reason")
     summary = dashboard.totals
     assert_in_delta 0, summary[:failure_hours]
     assert_in_delta 100, summary[:reliability]
     assert_in_delta 100.0 * 5 / 6, summary[:availability]
-    assert_in_delta 40, summary[:rate]
+    assert_in_delta 50, summary[:rate]
   end
 
   test "quality subtracts broken and discarded bags from reported good production" do
@@ -93,14 +106,14 @@ class HaverDashboardTest < ActiveSupport::TestCase
     assert_nil dashboard.totals[:oee]
   end
 
-  test "uses scheduled time less recorded downtime regardless of declared hours" do
+  test "effective rate uses only measured running time even with partial coverage" do
     TptEvent.where(impact: "Parada planificada").delete_all
     TptEvent.find_by!(impact: "Correr").update!(duration_seconds: 3600)
     summary = dashboard.totals
     assert_in_delta 6, summary[:available_hours]
     assert_in_delta 100 * 5.0 / 6, summary[:availability]
     assert_in_delta 100 * 5.0 / 6, summary[:reliability]
-    assert_in_delta 40, summary[:rate]
+    assert_in_delta 200, summary[:rate]
     assert_equal 1, summary[:partial_vorne]
     @report.update!(horas_haver: 3)
     assert_equal summary, dashboard.totals
@@ -168,14 +181,14 @@ class HaverDashboardTest < ActiveSupport::TestCase
     copy.save!
     result = dashboard
     missing = result.shifts.find { |row| row[:date] == copy.date }
-    assert_in_delta 100, missing[:rate]
+    assert_nil missing[:rate]
     assert_in_delta 100 / 1.15, missing[:reliability]
     assert_in_delta 200.0 / 7, missing[:availability]
     assert_in_delta 0.3, missing[:estimated_failure_hours]
     assert_in_delta 4.7, missing[:operational_stop_hours]
     assert_equal 1, result.totals[:missing_vorne]
     assert_in_delta 400, result.totals[:tons]
-    assert_in_delta 400.0 / 6, result.totals[:rate]
+    assert_in_delta 50, result.totals[:rate]
     assert_in_delta 600.0 / 7.3, result.totals[:reliability]
     assert_in_delta 600.0 / 13, result.totals[:availability]
     assert result.totals[:oee].positive?
@@ -189,7 +202,7 @@ class HaverDashboardTest < ActiveSupport::TestCase
       assert_in_delta 6 / 1.15, summary[:operating_hours]
       assert_in_delta 100 / 1.15, summary[:availability]
       assert_in_delta 100 / 1.15, summary[:reliability]
-      assert_in_delta 200 * 1.15 / 6, summary[:rate]
+      assert_nil summary[:rate]
       assert_in_delta 0, summary[:operational_stop_hours]
       assert_empty dashboard.dashboard.pareto
     end

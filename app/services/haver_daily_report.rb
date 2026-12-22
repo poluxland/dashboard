@@ -5,7 +5,7 @@ class HaverDailyReport
   PARETO_DAYS = 30
   SHIFT_METRICS = [
     [ "Producción", :tons, " t", 1 ],
-    [ "Rendimiento real", :rate, " t/h", 1 ],
+    [ "Rendimiento efectivo", :rate, " t/h", 1 ],
     [ "OEE", :oee, "%", 1 ],
     [ "Calidad", :quality, "%", 2 ],
     [ "Sacos totales", :total_bags, "", 0 ],

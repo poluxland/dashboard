@@ -72,13 +72,16 @@ class HaverDashboard
     estimated_failures = estimated_operation * ESTIMATED_FAILURE_RATE
     failures = recorded.sum { |row| row[:failure_seconds] } + estimated_failures
     operating = recorded.sum { |row| row[:planned_hours] * 3600 - row[:downtime_seconds] } + estimated_operation
-    rate = ratio(tons, operating / 3600.0)
+    rotating = rows.select { |row| row[:rotation_seconds].positive? }
+    rotation_hours = rotating.sum { |row| row[:rotation_seconds] } / 3600.0
+    measured_tons = rotating.sum { |row| row[:production] } * 0.025
+    rate = ratio(measured_tons, rotation_hours)
     performance = ratio(rate, @ideal)&.*(100)
     quality = bags[:quality]
     reliability = ratio(operating, operating + failures)&.*(100)
     availability = ratio(operating, available)&.*(100)
     oee = availability && performance && quality ? availability * performance * quality / 10_000 : nil
-    bags.merge(tons: tons, rate: rate, performance: performance,
+    bags.merge(tons: tons, rotation_hours: rotation_hours, measured_tons: measured_tons, rate: rate, performance: performance,
       availability: availability, reliability: reliability, oee: oee,
       available_hours: available / 3600, operating_hours: operating / 3600,
       operational_stop_hours: [ available - operating - failures, 0 ].max / 3600.0, failure_hours: failures / 3600,

@@ -1,5 +1,5 @@
 <% content_for :title, "Informe Haver · LCA" %>
-<div class="py-4" data-controller="haver-dashboard" data-haver-dashboard-pareto-value="<%= @report.pareto_chart.to_json %>" data-haver-dashboard-days-value="<%= @report.days.map { |day| day.slice(:date, :tons, :rate, :availability, :reliability, :oee, :broken, :quality, :unrecognized_bags, :broken_bags, :discarded_bags) }.to_json %>">
+<div class="py-4" data-controller="haver-dashboard" data-haver-dashboard-ideal-value="<%= @report.ideal %>" data-haver-dashboard-pareto-value="<%= @report.pareto_chart.to_json %>" data-haver-dashboard-days-value="<%= @report.days.map { |day| day.slice(:date, :tons, :rate, :availability, :reliability, :oee, :broken, :quality, :unrecognized_bags, :broken_bags, :discarded_bags) }.to_json %>">
   <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
     <h1 class="h3 fw-bold mb-0">Informe Haver · LCA</h1>
     <% if signed_in? %>
@@ -20,6 +20,7 @@
     </div>
   <% end %>
   <p class="small text-body-secondary">Consulta del <%= l @report.dashboard.from %> al <%= l @report.dashboard.to %>. <% if @cutoff %>Corte del correo <%= @cutoff.strftime("%d/%m/%Y %H:%M") %> · hora de Chile.<% end %> Los gráficos y resúmenes consideran el mismo período. Los períodos rápidos se basan en la última fecha con datos.</p>
+  <%= render "envasadora_dashboard/day", day: @day, filters: @day_filters if @day %>
   <% if @report.totals[:limited_shifts].positive? %>
     <p class="small text-body-secondary">En <%= @report.totals[:limited_shifts] %> turnos de operación acotada se usan las horas declaradas y se omite la marca «Inicio de turno» de Vorne.</p>
   <% end %>
@@ -30,13 +31,13 @@
         Se estiman <%= dashboard_number(@report.totals[:estimated_failure_hours], precision: 2, suffix: " h") %> de fallas en esos turnos (15 % del tiempo de operación).
       <% end %>
       <% if @report.totals[:partial_vorne].positive? %>
-        Turnos con cobertura parcial: <%= @report.totals[:partial_vorne] %>. Solo se descuentan las paradas registradas y el tiempo efectivo puede quedar sobreestimado.
+        Turnos con cobertura parcial: <%= @report.totals[:partial_vorne] %>. Si faltan registros de marcha, el rendimiento efectivo puede quedar sobreestimado.
       <% end %>
     </p>
   <% end %>
   <p class="alert alert-warning" hidden data-haver-dashboard-target="error">No se pudieron cargar los gráficos. Puedes consultar los valores en la tabla.</p>
   <% [
-    ["Producción y rendimiento", "production", [["Producción", :tons, " t"], ["Rendimiento real", :rate, " ton/h"], ["Efectividad", :performance, "%"]]],
+    ["Rendimiento efectivo", "production", [["Producción", :tons, " t"], ["Rendimiento efectivo", :rate, " ton/h"], ["Efectividad", :performance, "%"]]],
     ["Disponibilidad, confiabilidad y OEE", "indicators", [["Disponibilidad", :availability, "%"], ["Confiabilidad", :reliability, "%"], ["OEE", :oee, "%"]]],
     ["Calidad de sacos Haver", "broken", [["Total Haver · rotos + descartados", :total_haver, " sacos"], ["Sacos rotos", :broken, "%"], ["Calidad de sacos", :quality, "%"]]],
     ["Sacos no reconocidos, rotos y descartados", "bagCounts", [["No reconocidos", :unrecognized_bags, " sacos"], ["Rotos", :broken_bags, " sacos"], ["Descartados", :discarded_bags, " sacos"]]]
@@ -44,6 +45,11 @@
     <section class="row g-3 mb-4">
       <div class="col-lg-9"><div class="card card-body h-100"><h2 class="h5"><%= title %></h2><div style="height: 310px"><canvas data-haver-dashboard-target="<%= target %>" role="img" aria-label="<%= title %> por día"></canvas></div></div></div>
       <div class="col-lg-3"><div class="card card-body h-100 bg-body-tertiary"><h3 class="h6">Resumen del período</h3><dl class="mb-0">
+        <% if target == "production" %>
+          <dt class="small fw-normal mt-2">Producción con giro registrado</dt>
+          <dd><%= dashboard_number(@report.totals[:measured_tons], suffix: " t") %> en <%= dashboard_number(@report.totals[:rotation_hours], precision: 2, suffix: " h") %></dd>
+          <dd class="small text-body-secondary">Solo se consideran turnos con marcha normal o lenta registrada por Vorne para calcular el rendimiento.</dd>
+        <% end %>
         <% metrics.each do |label, key, unit| %>
           <dt class="small fw-normal mt-3"><%= label %></dt>
           <dd class="h4"><%= dashboard_number(@report.totals[key], precision: key == :quality ? 2 : 1, suffix: unit) %>
@@ -80,7 +86,7 @@
   <details class="card card-body mb-4" id="haver-shift-detail">
     <summary class="h5 mb-0">Detalle por turno</summary>
     <div class="table-responsive mt-3"><table class="table table-sm">
-      <thead><tr><th>Fecha</th><th>Turno</th><th>Buenos</th><th>No reconocidos</th><th>Rotos</th><th>Descartados</th><th>Total Haver</th><th>Toneladas</th><th>Ton/h</th><th>Rendimiento %</th><th>Disponibilidad %</th><th>Confiabilidad %</th><th>Calidad %</th><th>OEE %</th><th>Rotos %</th><th>Comentarios Haver</th></tr></thead>
+      <thead><tr><th>Fecha</th><th>Turno</th><th>Buenos</th><th>No reconocidos</th><th>Rotos</th><th>Descartados</th><th>Total Haver</th><th>Toneladas</th><th>Rendimiento efectivo (ton/h)</th><th>Rendimiento %</th><th>Disponibilidad %</th><th>Confiabilidad %</th><th>Calidad %</th><th>OEE %</th><th>Rotos %</th><th>Comentarios Haver</th></tr></thead>
       <tbody>
         <% @report.shifts.each do |row| %>
           <tr>
@@ -99,12 +105,12 @@
   <details class="card card-body">
     <summary class="fw-semibold">Fuentes, fórmulas y datos pendientes</summary>
     <ul class="mt-3">
-      <li>Producción en toneladas = sacos Haver × 0,025. Toneladas por hora = (sacos × 0,025) ÷ horas efectivas de operación. Rendimiento % = rendimiento real / ideal × 100. Ideal Haver por defecto, 50 ton/h.</li>
+      <li>Producción en toneladas = sacos Haver × 0,025. Rendimiento efectivo = toneladas de turnos con giro registrado ÷ horas de marcha normal y lenta en esos turnos. Se excluyen las paradas y los intervalos sin datos. Rendimiento % = rendimiento efectivo / ideal × 100. Ideal Haver por defecto, 50 ton/h.</li>
       <li>Sacos buenos = producción Haver del reporte de envasadora. Sacos rotos % = rotos / buenos × 100. Total Haver = rotos + descartados. Calidad % = (buenos − Total Haver) / buenos × 100, según las fórmulas del reporte GM. Los no reconocidos se muestran como cantidad independiente. Un campo vacío significa sin informar. La calidad del período se calcula con las cantidades acumuladas.</li>
-      <li>Tiempo efectivo de operación = duración del turno − fallas − detenciones operacionales. Se usa el horario de LCA por fecha y turno, con 6 horas para turnos extra.</li>
+      <li>Tiempo de operación para disponibilidad y confiabilidad = duración del turno − fallas − detenciones operacionales. Se usa el horario de LCA por fecha y turno, con 6 horas para turnos extra.</li>
       <li>Las detenciones operacionales incluyen el mantenimiento programado y los eventos “No programada” dentro del turno. Se excluyen los eventos sin causa registrada. Si coinciden dos detenciones se descuenta el tiempo una sola vez y se da prioridad a la falla.</li>
       <li>Disponibilidad = (duración del turno − fallas − detenciones operacionales) ÷ duración del turno × 100.</li>
-      <li>Confiabilidad = tiempo efectivo de operación ÷ (tiempo efectivo de operación + fallas) × 100. OEE = disponibilidad × rendimiento × calidad, usando proporciones.</li>
+      <li>Confiabilidad = tiempo de operación ÷ (tiempo de operación + fallas) × 100. OEE = disponibilidad × rendimiento × calidad, usando proporciones.</li>
       <li>Se usa el último reporte por fecha y turno. En turnos con producción sin Vorne se usan las horas Haver declaradas y se estiman fallas por el 15 % de esas horas. El tiempo restante se atribuye a detenciones operacionales. Si faltan horas válidas o el total supera el turno, se divide la duración por 1,15 para obtener las horas de operación. Al cargar Vorne, el informe se recalcula con los registros reales. El guion indica que faltan datos o que el divisor es cero.</li>
     </ul>
     <p>Período consultado, <%= @report.totals[:reports] %> reportes con producción. Calidad pendiente en <%= @report.totals[:missing_quality] %> turnos. Turnos programados sin tiempos disponibles de Vorne, <%= @report.totals[:missing_vorne] %>.</p>

@@ -5,7 +5,7 @@ class HaverEmailChart
 
   def self.production(days)
     payload = days.map do |day|
-      { label: day.fetch(:date).strftime("%d/%m"), tons: day[:tons]&.to_f, rate: day[:rate]&.to_f }
+      { label: day.fetch(:date).strftime("%d/%m"), tons: day[:tons]&.to_f, rate: day[:rate]&.to_f, ideal: HaverDashboard::DEFAULT_IDEAL }
     end
     render("production", payload)
   end

@@ -47,7 +47,7 @@
     <p style="margin: 6px 0; font-size: 13px"><strong><%= shift[:shift] %> <%= shift[:date].strftime("%d/%m") %></strong> · <%= shift[:comment] %></p>
   <% end %>
 
-  <h2 style="font-size: 17px; margin-bottom: 6px">Producción y rendimiento</h2>
+  <h2 style="font-size: 17px; margin-bottom: 6px">Rendimiento efectivo</h2>
   <p style="font-size: 13px; color: #51615b; margin: 0 0 6px">
     Del <%= @report.production_range.begin.strftime("%d/%m") %> al <%= @report.production_range.end.strftime("%d/%m") %> · días con producción Haver
   </p>
@@ -61,7 +61,7 @@
         <tr style="background: #f2f6f4">
           <th scope="col" style="padding: 6px; text-align: left">Fecha</th>
           <th scope="col" style="padding: 6px; text-align: right">Producción (t)</th>
-          <th scope="col" style="padding: 6px; text-align: right">Rendimiento (t/h)</th>
+          <th scope="col" style="padding: 6px; text-align: right">Rendimiento efectivo (t/h)</th>
         </tr>
       </thead>
       <tbody>

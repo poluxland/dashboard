@@ -18,6 +18,11 @@ class HaverDailyReportTest < ActiveSupport::TestCase
     source.tpt_events.create!(started_at: Time.utc(2026, 11, 18, 13), duration_seconds: 5.hours.to_i,
       impact: "No programada", reason: "Externo", production_state: "Estado", created_at: cutoff - 1.hour,
       source_row: 99, source_fingerprint: SecureRandom.hex)
+    [ [ 8, 5 ], [ 18, 4 ], [ 6, 1 ] ].each do |hour, duration|
+      source.tpt_events.create!(started_at: Time.utc(2026, 11, 18, hour), duration_seconds: duration * 3600,
+        impact: "Correr", reason: "Running Normally", production_state: "Corriendo", created_at: cutoff - 1.hour,
+        source_row: hour, source_fingerprint: SecureRandom.hex)
+    end
     report = HaverDailyReport.new(scheduled_at: cutoff)
     assert_equal %w[TM TT TN], report.shifts.pluck(:shift)
     assert_equal [ true, true, false ], report.shifts.pluck(:received)
@@ -135,7 +140,7 @@ class HaverDailyReportTest < ActiveSupport::TestCase
     assert image.body.decoded.start_with?(HaverEmailChart::PNG_SIGNATURE)
     assert_operator image.body.decoded.bytesize, :>, 1000
     assert_includes message.html_part.decoded, image.url
-    assert_includes message.text_part.decoded, "29/10 · Producción 200 t · Rendimiento 50 t/h"
+    assert_includes message.text_part.decoded, "29/10 · Producción 200 t · Rendimiento efectivo —"
     assert_includes message.text_part.decoded, "Indicadores estimados"
     [ message.html_part, message.text_part ].each do |part|
       assert_not_includes part.decoded, "Turnos con indicadores estimados"

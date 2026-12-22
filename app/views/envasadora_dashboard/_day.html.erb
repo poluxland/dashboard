@@ -1,0 +1,41 @@
+<section id="consulta-diaria" class="card card-body shadow-sm rounded-4 mb-4" aria-labelledby="daily-title">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+    <h2 id="daily-title" class="h5 fw-bold mb-0">Haver LCA · Consulta por día</h2>
+    <%= form_with url: "#{request.path}#consulta-diaria", method: :get, data: { turbo: false }, class: "d-flex flex-wrap align-items-center gap-2" do |f| %>
+      <% filters.each do |name, value| %>
+        <% Array(value).each do |item| %>
+          <%= hidden_field_tag(value.is_a?(Array) ? "#{name}[]" : name, item, id: nil) %>
+        <% end %>
+      <% end %>
+      <%= f.label :day, "Fecha de inicio" %>
+      <%= f.date_field :day, value: day.date, required: true, class: "form-control w-auto" %>
+      <%= f.submit "Consultar día", class: "btn btn-primary" %>
+    <% end %>
+  </div>
+  <p class="small text-body-secondary">Minutos del <%= l day.date %> en todos los turnos con producción Haver. Esta consulta usa el horario completo y las marcas de Vorne, incluidas las paradas sin causa, independientemente de los filtros del informe.</p>
+  <% if day.shifts.empty? %>
+    <p class="mb-0">No hay turnos con producción Haver informada para este día.</p>
+  <% else %>
+    <div class="table-responsive">
+      <table class="table table-sm table-striped align-middle text-end mb-0">
+        <thead><tr>
+          <th class="text-start">Estado (min)</th>
+          <% day.shifts.each_key do |shift| %><th><%= shift %></th><% end %>
+          <th>Total día</th><th>Promedio por turno</th><th>% del día</th>
+        </tr></thead>
+        <tbody>
+          <% HaverDay::STATES.each do |key, label| %>
+            <% values = day.shifts.values.map { |minutes| minutes[key] } %>
+            <tr class="<%= 'table-primary fw-bold' if key == :total %>">
+              <th scope="row" class="text-start"><%= label %></th>
+              <% values.each do |value| %><td><%= dashboard_number(value) %></td><% end %>
+              <td><%= dashboard_number(values.sum) %></td>
+              <td><%= dashboard_number(values.sum / values.size) %></td>
+              <td><%= dashboard_number(100 * values.sum / day.shifts.values.sum { |m| m[:total] }, suffix: "%") %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+</section>

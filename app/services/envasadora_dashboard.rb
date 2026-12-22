@@ -73,6 +73,10 @@ class EnvasadoraDashboard
   def production_only_count = @rows.count { |row| !row[:production].nil? && row[:observed_seconds].zero? }
   def tpt_only_count = @rows.count { |row| row[:production].nil? && row[:observed_seconds].positive? }
 
+  def consultation_date(input)
+    parse_date(input, @rows.select { |row| row[:production].to_f.positive? }.pluck(:date).max || @to)
+  end
+
   def machine_summaries
     @machine_summaries ||= EnvasadoraReportPresenter::PRODUCTION.map do |label, quantity_field, hours_field, factor, *_rest|
       values = @rows.map do |row|
@@ -159,7 +163,7 @@ class EnvasadoraDashboard
         planned_hours = EnvasadoraShiftSchedule.hours(date, shift)
         @row_map[[ date, shift ]] = {
           date: date, shift: shift, start: start, finish: finish,
-          planned_hours: planned_hours, planned_finish: finish,
+          rotation_seconds: 0.0, covered_until: start, planned_hours: planned_hours, planned_finish: finish,
           production: nil, hours: nil, report: nil, observed: [], scheduled: [], stopped: [], selected_stops: [], failures: [],
           failure_ids: [], event_ids: [], causes: Hash.new(0.0)
         }
@@ -209,6 +213,9 @@ class EnvasadoraDashboard
       index = windows.bsearch_index { |row| row[:finish] > time }
       @negative_count += 1 if index && windows[index][:start] <= time
     end
+    # The rotation clock needs the full timeline, including stops with no reason.
+    scope = TptEvent.all if @only_producing
+    scope = scope.where(created_at: ..@reported_before) if @only_producing && @reported_before
     events = scope.nonnegative.where("started_at < ? AND started_at + duration_seconds * INTERVAL '1 second' > ?", upper, lower).order(:started_at, :id)
     events.each do |event|
       start = event.started_at.utc
@@ -227,6 +234,13 @@ class EnvasadoraDashboard
   end
 
   def add_segment(row, event, interval)
+    if @only_producing
+      left, right = interval
+      uncovered = right - [ left, row[:covered_until] ].max
+      row[:rotation_seconds] += uncovered if uncovered.positive? && event.impact == "Correr"
+      row[:covered_until] = [ row[:covered_until], right ].max
+      return if event.missing_reason?
+    end
     return if row[:limited_haver_shift] && event.reason == "Inicio de turno"
 
     seconds = (interval.last - interval.first).to_f
@@ -283,7 +297,7 @@ class EnvasadoraDashboard
       row[:major_cause] = row[:causes].max_by { |_reason, seconds| seconds }
       row[:availability] = divide([ scheduled - stopped, 0 ].max * 100, scheduled)
       row[:coverage] = divide(union_seconds(within_program(row[:observed], row)) * 100, row[:planned_hours].hours)
-      row.except(:observed, :scheduled, :stopped, :selected_stops, :failures, :event_ids, :failure_ids)
+      row.except(:covered_until, :observed, :scheduled, :stopped, :selected_stops, :failures, :event_ids, :failure_ids)
     end.sort_by { |row| [ row[:date], -SHIFTS.index(row[:shift]) ] }.reverse
   end
 

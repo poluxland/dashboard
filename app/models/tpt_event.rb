@@ -8,6 +8,10 @@ class TptEvent < ApplicationRecord
                    "(fallas?|parada|detencion)?(sin(causa|razon|motivo)(registrad[oa]|especificad[oa]|definid[oa]|identificad[oa])?|" \
                    "(causa|razon|motivo)(desconocid[oa]|no(registrad[oa]|especificad[oa]|definid[oa]|identificad[oa]))))$"
 
+  def missing_reason?
+    reason.downcase.tr("ó", "o").gsub(/[^[:alnum:]]/, "").match?(MISSING_REASON)
+  end
+
   scope :with_reason, -> {
     where("regexp_replace(translate(lower(reason), 'óÓ', 'oo'), '[^[:alnum:]]', '', 'g') !~ ?", MISSING_REASON)
   }

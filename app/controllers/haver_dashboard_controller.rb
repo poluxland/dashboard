@@ -10,6 +10,9 @@ class HaverDashboardController < ApplicationController
       filters.merge!(HaverDailyReport.dashboard_filters(@cutoff))
     end
     @report = HaverDashboard.new(filters)
+    @day_filters = params.permit(:period, :ideal).to_h
+    @day_filters[:cutoff] = @cutoff.iso8601(6) if @cutoff
+    @day = HaverDay.new(@report.dashboard.consultation_date(params[:day]), cutoff: @cutoff)
   rescue HaverDashboard::InvalidFilter, EnvasadoraDashboard::InvalidFilter => error
     flash.now[:alert] = error.message
     @cutoff = nil
