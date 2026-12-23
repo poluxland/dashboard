@@ -4,7 +4,8 @@ class TasksController < ApplicationController
   def index
     @group_by = %w[status plant category].include?(params[:group_by]) ? params[:group_by] : "status"
     @groups = { "status" => Task::STATUSES, "plant" => Task::PLANTS.index_with(&:itself), "category" => Task::CATEGORIES }.fetch(@group_by)
-    @tasks = Task.includes(:items)
+    @query = params[:q].to_s.strip
+    @tasks = Task.matching(@query).includes(:items)
     @tasks = @tasks.order(Task.arel_table[:status].eq("done").asc) if @group_by == "category"
     @tasks = @tasks.ordered
     @tasks = @tasks.assigned_to(params[:assignee]) if params[:assignee].present?

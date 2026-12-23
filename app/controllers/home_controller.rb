@@ -3,7 +3,9 @@ class HomeController < ApplicationController
     today = Time.current.in_time_zone("America/Santiago").to_date
     plantas = trabajos_summary_plantas
     @trabajos_report = TrabajosReport.new(today: today, plantas: plantas) if plantas.any?
-    tasks = Task.assigned_to(current_user[:email]).includes(:items).ordered.to_a
+    @query = params[:q].to_s.strip
+    tasks = Task.assigned_to(current_user[:email]).matching(@query).includes(:items).ordered.to_a
+    @result_count = tasks.size
     pending = tasks.reject { |task| task.status == "done" }
     @group_by = %w[category plant status date].include?(params[:group_by]) ? params[:group_by] : "category"
     @task_groups = case @group_by

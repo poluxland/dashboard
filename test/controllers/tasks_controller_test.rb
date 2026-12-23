@@ -5,6 +5,37 @@ class TasksControllerTest < ActionDispatch::IntegrationTest
     @task = Task.create!(title: "Inspeccionar equipo", assignee_emails: [ "usuario@msindustrial.cl" ], creator_email: "jose.jerez@msindustrial.cl", due_on: Time.current.in_time_zone("America/Santiago").to_date)
   end
 
+  test "board searches across completed tasks, checklist and comments with filters" do
+    sign_in_with_google(email: @task.creator_email)
+    @task.update!(status: "done", description: "Inspección al 90%")
+    @task.items.create!(title: "Medir presión", due_on: Date.current)
+    @task.comments.create!(body: "Revisar válvula", author_email: @task.creator_email)
+    @task.update!(status: "done")
+    [ "equipo", "INSPECCION", "presion", "válvula", "usuario@", "%" ].each do |query|
+      get tasks_path, params: { q: query, group_by: "plant" }
+      assert_response :success
+      assert_select "article a.stretched-link[href=?]", task_path(@task), count: 1
+      assert_select "input[type=search][name=q]"
+      assert_select "a", text: "Limpiar"
+    end
+    get tasks_path, params: { q: "válvula", assignee: "otro@msindustrial.cl" }
+    assert_select "article", count: 0
+    assert_select "p", text: /Sin resultados/
+  end
+
+  test "my tasks opens matching completed tasks and never searches another users comments" do
+    sign_in_with_google(email: @task.assignee_emails.first)
+    @task.update!(status: "done")
+    other = @task.dup
+    other.update!(title: "Privada", assignee_emails: [ "otro@msindustrial.cl" ])
+    other.comments.create!(body: "equipo", author_email: @task.creator_email)
+    get root_path, params: { q: "equipo" }
+    assert_response :success
+    assert_select "details[open] article a[href=?]", task_path(@task)
+    assert_select "article a[href=?]", task_path(other), count: 0
+    assert_select "p", text: /1 tarea para/
+  end
+
   test "anonymous users must authenticate" do
     get tasks_path
     assert_redirected_to login_path

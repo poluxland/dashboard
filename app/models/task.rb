@@ -53,4 +53,18 @@ class Task < ApplicationRecord
   validates :priority, inclusion: { in: PRIORITIES.keys }
   scope :ordered, -> { order(Arel.sql("due_on ASC NULLS LAST"), created_at: :desc) }
   scope :assigned_to, ->(email) { where("assignee_emails @> ARRAY[?]::varchar[]", email.to_s.strip.downcase) }
+
+  scope :matching, ->(query) {
+    if query.present?
+      pattern = "%#{sanitize_sql_like(query.downcase.tr('áéíóúü', 'aeiouu'))}%"
+      where(<<~SQL, term: pattern)
+        translate(lower(concat_ws(' ', tasks.title, tasks.description, tasks.plant,
+          tasks.creator_email, array_to_string(tasks.assignee_emails, ' '))), 'áéíóúü', 'aeiouu') LIKE :term
+        OR tasks.id IN (SELECT task_id FROM task_items
+          WHERE translate(lower(title), 'áéíóúü', 'aeiouu') LIKE :term)
+        OR tasks.id IN (SELECT task_id FROM task_comments
+          WHERE translate(lower(body), 'áéíóúü', 'aeiouu') LIKE :term)
+      SQL
+    end
+  }
 end
