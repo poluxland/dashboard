@@ -1,10 +1,9 @@
 <div class="col-12 col-lg">
   <%= form.label :q, "Buscar tareas", class: "visually-hidden" %>
   <div class="input-group">
-    <%= form.search_field :q, value: @query, placeholder: "Buscar tareas, responsables o comentarios", class: "form-control" %>
-    <%= form.submit "Buscar", class: "btn btn-primary" %>
-    <% if @query.present? %>
-      <%= link_to "Limpiar", clear_path, class: "btn btn-outline-secondary" %>
-    <% end %>
+    <%= form.search_field :q, value: @query, placeholder: "Buscar tareas, responsables o comentarios", class: "form-control", data: { action: "input->task-filters#search", task_filters_target: "query" } %>
+    <noscript><%= form.submit "Buscar", class: "btn btn-primary" %></noscript>
+    <%= link_to "Limpiar", clear_path, class: "btn btn-outline-secondary", hidden: @query.blank?,
+          data: { action: "task-filters#clear", task_filters_target: "reset" } %>
   </div>
 </div>

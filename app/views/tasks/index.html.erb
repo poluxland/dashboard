@@ -1,5 +1,5 @@
 <div class="d-flex justify-content-between align-items-center mb-4"><div><h1 class="h3">Tablero de tareas</h1><p class="text-muted mb-0">Organiza el equipo por estado, planta o clase. En la vista por estado puedes arrastrar las tarjetas.</p></div><%= link_to "Nueva tarea", new_task_path, class: "btn btn-primary" %></div>
-<%= form_with url: tasks_path, method: :get, class: "row g-2 mb-3", data: { controller: "task-filters" } do |f| %>
+<%= form_with url: tasks_path, method: :get, class: "row g-2 mb-3", data: { controller: "task-filters", turbo_frame: "task-results", turbo_action: "replace", action: "submit->task-filters#cancel" } do |f| %>
   <%= render "tasks/search", form: f, clear_path: tasks_path(group_by: @group_by, assignee: params[:assignee]) %>
   <div class="col-sm-6 col-lg-3">
     <%= f.select :assignee, @assignees, { include_blank: "Todo el equipo", selected: params[:assignee] }, class: "form-select", aria: { label: "Responsable" }, data: { action: "change->task-filters#apply" } %>
@@ -8,8 +8,10 @@
     <%= f.select :group_by, [["Por estado", "status"], ["Por planta", "plant"], ["Por clase", "category"]], { selected: @group_by }, class: "form-select", aria: { label: "Agrupar tareas" }, data: { action: "change->task-filters#apply" } %>
   </div>
 <% end %>
-<% if @query.present? %>
-  <%= render "tasks/results", count: @tasks.length %>
+<%= turbo_frame_tag "task-results", target: "_top" do %>
+  <% if @query.present? %>
+    <%= render "tasks/results", count: @tasks.length %>
+  <% end %>
+  <div data-controller="task-board"><p role="status" aria-live="polite" class="small text-muted"></p><div class="row g-3"><% @groups.each do |status, label| %><%= render "tasks/column", title: label, board_status: (@group_by == "status" ? status : nil), tasks: @tasks.select { |task| task.public_send(@group_by) == status } %><% end %></div>
+  </div>
 <% end %>
-<div data-controller="task-board"><p role="status" aria-live="polite" class="small text-muted"></p><div class="row g-3"><% @groups.each do |status, label| %><%= render "tasks/column", title: label, board_status: (@group_by == "status" ? status : nil), tasks: @tasks.select { |task| task.public_send(@group_by) == status } %><% end %></div>
-</div>

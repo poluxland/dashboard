@@ -2,7 +2,7 @@ class HomeController < ApplicationController
   def index
     today = Time.current.in_time_zone("America/Santiago").to_date
     plantas = trabajos_summary_plantas
-    @trabajos_report = TrabajosReport.new(today: today, plantas: plantas) if plantas.any?
+    @trabajos_report = TrabajosReport.new(today: today, plantas: plantas) if plantas.any? && turbo_frame_request_id != "task-results"
     @query = params[:q].to_s.strip
     tasks = Task.assigned_to(current_user[:email]).matching(@query).includes(:items).ordered.to_a
     @result_count = tasks.size
