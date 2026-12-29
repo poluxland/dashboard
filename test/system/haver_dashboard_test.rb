@@ -7,7 +7,7 @@ class HaverDashboardSystemTest < ApplicationSystemTestCase
     EnvasadoraReport.create!(fields.merge(date: day, turno: "TM", prodhaver: 2000, horas_haver: 4,
       author_email: "test@msindustrial.cl"))
     source = TptImport.create!(filename: "pareto.xlsx", author_email: "test@msindustrial.cl")
-    [ "Inicio de turno", "Cierre de turno", "Aseo", "Power Off", "Motor", "Colación" ].each_with_index do |reason, i|
+    [ "Inicio de turno", "Cierre de turno", "Aseo", "Power Off", "Motor", "Colación", "Powered Off" ].each_with_index do |reason, i|
       source.tpt_events.create!(reason: reason, impact: i == 5 ? "Parada planificada" : "Parada no planificada",
         production_state: "Abajo", started_at: Time.utc(2026, 11, 16, 6 + i), duration_seconds: 600,
         source_row: i + 1, source_fingerprint: SecureRandom.hex)
@@ -15,9 +15,9 @@ class HaverDashboardSystemTest < ApplicationSystemTestCase
     visit haver_dashboard_path(from: day, to: day)
     within "#haver-pareto" do
       assert_selector "button[aria-pressed=true]", text: "Total"
-      assert_selector "dd", text: "60 min"
+      assert_selector "dd", text: "70 min"
       find("summary").click
-      assert_selector "tbody tr", count: 6
+      assert_selector "tbody tr", count: 7
       click_button "Solo Fallas"
       assert_selector "button[aria-pressed=true]", text: "Solo Fallas"
       assert_selector "dd", text: "10 min"
@@ -29,9 +29,9 @@ class HaverDashboardSystemTest < ApplicationSystemTestCase
       assert_equal [ "Motor" ], page.evaluate_script("#{chart}.labels")
       assert_equal [ [ 10 ], [ 100 ] ], page.evaluate_script("#{chart}.datasets.map(series => series.data)")
       click_button "Total"
-      assert_equal 6, page.evaluate_script("#{chart}.labels.length")
-      assert_selector "tbody tr", count: 6
-      assert_selector "dd", text: "60 min"
+      assert_equal 7, page.evaluate_script("#{chart}.labels.length")
+      assert_selector "tbody tr", count: 7
+      assert_selector "dd", text: "70 min"
     end
     assert_field "Desde", with: day.iso8601
   end
