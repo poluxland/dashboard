@@ -16,8 +16,9 @@ module HaverQuality
     total = losses.sum if losses.any?
     loss_rate = ratio(total, counts[:good_bags])&.*(100) if missing_quality.zero? && quantities[:good_bags].none?(&:nil?)
     broken_rate = ratio(counts[:broken_bags], counts[:good_bags])&.*(100) if quantities[:broken_bags].none?(&:nil?) && quantities[:good_bags].none?(&:nil?)
+    discarded_rate = ratio(counts[:discarded_bags], counts[:good_bags])&.*(100) if quantities[:discarded_bags].none?(&:nil?) && quantities[:good_bags].none?(&:nil?)
     counts.merge(total_haver: total, quality: loss_rate && 100 - loss_rate,
-      broken: broken_rate,
+      broken: broken_rate, discarded: discarded_rate,
       missing_broken: quantities[:broken_bags].count(nil),
       missing_unrecognized: quantities[:unrecognized_bags].count(nil),
       missing_quality: missing_quality)

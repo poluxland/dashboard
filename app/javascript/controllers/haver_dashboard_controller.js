@@ -35,7 +35,8 @@ export default class extends EnvasadoraDashboardController {
     ], { y: { beginAtZero: true, title: { display: true, text: "%" } } })
     this.addChart(this.brokenTarget, labels, [
       series("Calidad de sacos", "quality", "#16a34a"),
-      series("Sacos rotos", "broken", "#dc3545")
+      series("Sacos rotos", "broken", "#dc3545"),
+      series("Sacos descartados", "discarded", "#d97706", { pointStyle: "triangle", borderDash: [5, 3] })
     ], {
       y: { beginAtZero: true, title: { display: true, text: "% de sacos buenos informados" } }
     })
@@ -86,7 +87,13 @@ export default class extends EnvasadoraDashboardController {
       options: { responsive: true, maintainAspectRatio: false, scales,
         interaction: { mode: "index", intersect: false },
         plugins: { tooltip: { callbacks: {
-          label: context => `${context.dataset.label}: ${this.number(context.parsed.y)}`,
+          label: context => {
+            const value = context.parsed.y
+            const formatted = this.hasBrokenTarget && canvas === this.brokenTarget && value != null
+              ? value.toLocaleString("es-CL", { maximumFractionDigits: 2 }) + "%"
+              : this.number(value)
+            return `${context.dataset.label}: ${formatted}`
+          },
           ...(afterLabel ? { afterLabel } : {})
         } } }
       }

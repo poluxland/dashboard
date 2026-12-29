@@ -156,6 +156,7 @@ class HaverDashboardControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", "Informe Haver · LCA"
     assert_select "a[href=?]", new_envasadora_report_path, text: "Nuevo reporte de envasadora"
+    assert_select "dd", text: "Se usa el giro medido por Vorne."
     assert_select "canvas", count: 5
     assert_select "canvas[data-haver-dashboard-target]" do |canvases|
       assert_equal %w[production indicators pareto broken bagCounts], canvases.map { |canvas| canvas["data-haver-dashboard-target"] }
@@ -167,7 +168,7 @@ class HaverDashboardControllerTest < ActionDispatch::IntegrationTest
     assert_select 'canvas[data-haver-dashboard-target="bagCounts"]', count: 1
     assert_select "#haver-pareto-detail"
     assert_select "input[name=ideal][value='50.0']"
-    assert_select "td[colspan='16']", text: "Sin producción ni pérdidas Haver informadas en este período."
+    assert_select "td[colspan='17']", text: "Sin producción ni pérdidas Haver informadas en este período."
     assert_select "#haver-bag-quality th", text: "Buenos"
     assert_select "#haver-bag-quality th", text: "No reconocidos"
     assert_select "#haver-bag-quality th", text: "Descartados"

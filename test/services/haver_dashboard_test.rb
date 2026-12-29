@@ -118,6 +118,7 @@ class HaverDashboardTest < ActiveSupport::TestCase
     assert_equal 1, summary[:missing_quality]
     assert_nil summary[:quality]
     assert_nil summary[:broken]
+    assert_nil summary[:discarded]
     assert_nil summary[:oee]
   end
 
@@ -129,6 +130,7 @@ class HaverDashboardTest < ActiveSupport::TestCase
     assert_in_delta 100 * 4.0 / 6, summary[:availability]
     assert_in_delta 80, summary[:reliability]
     assert_in_delta 1, summary[:broken]
+    assert_equal 0, summary[:discarded]
     assert_in_delta 99, summary[:quality]
     assert_in_delta 66, summary[:oee]
     assert_equal [ @date ], dashboard.days.map { |day| day[:date] }

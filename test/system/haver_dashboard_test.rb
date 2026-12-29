@@ -1,6 +1,18 @@
 require "application_system_test_case"
 
 class HaverDashboardSystemTest < ApplicationSystemTestCase
+  test "quality chart shows discarded bags as a percentage of good bags" do
+    day = Date.new(2026, 11, 16)
+    fields = EnvasadoraReport::SILOS.values.flat_map { |silo| silo[:readings] }.index_with(10)
+    EnvasadoraReport.create!(fields.merge(date: day, turno: "TM", prodhaver: 2000, horas_haver: 4,
+      sacos_rotos_haver: 10, sacos_descartados_haver: 25, author_email: "test@msindustrial.cl"))
+    visit haver_dashboard_path(from: day, to: day)
+    assert_selector "canvas[data-haver-dashboard-target=broken][width]"
+    data = page.evaluate_script("Chart.getChart(document.querySelector('[data-haver-dashboard-target=broken]')).data.datasets.map(d => [d.label, d.data[0]])")
+    assert_equal [ [ "Calidad de sacos", 98.25 ], [ "Sacos rotos", 0.5 ], [ "Sacos descartados", 1.25 ] ], data
+    assert_selector "dd", text: "1,25%"
+  end
+
   test "Pareto switches between all causes and failures without changing the period" do
     day = Date.new(2026, 11, 16)
     fields = EnvasadoraReport::SILOS.values.flat_map { |silo| silo[:readings] }.index_with(10)

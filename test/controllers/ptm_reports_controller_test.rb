@@ -22,6 +22,8 @@ class PtmReportsControllerTest < ActionDispatch::IntegrationTest
     assert_in_delta 30, row["rate"]
     assert_in_delta 98, row["oee"]
     assert_in_delta 0.5, row["broken"]
+    assert_in_delta 1.5, row["discarded"]
+    assert_select "dt", text: "Sacos descartados"
     patch ptm_report_path(report), params: { ptm_report: { broken_bags: 0, discarded_bags: 0, unrecognized_bags: "" } }
     assert_response :redirect
     totals = PtmHaverDashboard.new(day..day).totals
