@@ -7,6 +7,18 @@
     <div class="col-md-4"><%= f.label :shift, "Turno", class: "form-label" %><%= f.select :shift, PtmReport::SHIFTS.map { |key, label| ["#{key} · #{label}", key] }, { include_blank: "Selecciona un turno" }, required: true, class: "form-select" %></div>
     <div class="col-md-4"><%= f.label :production, "Producción (sacos)", class: "form-label" %><%= f.number_field :production, min: 0, step: 1, class: "form-control" %></div>
   </div>
+  <fieldset class="mb-4">
+    <legend class="h5">Calidad de sacos</legend>
+    <p id="bag-help" class="small text-body-secondary">Escribe 0 si no hubo pérdidas y deja en blanco lo que aún no se conoce. La calidad descuenta los sacos rotos y descartados. Los no reconocidos se informan por separado.</p>
+    <div class="row g-3">
+      <% PtmReport::BAG_FIELDS.each do |field, label| %>
+        <div class="col-md-4">
+          <%= f.label field, label, class: "form-label" %>
+          <%= f.number_field field, min: 0, step: 1, class: "form-control", aria: { describedby: "bag-help" } %>
+        </div>
+      <% end %>
+    </div>
+  </fieldset>
   <h2 class="h5">Fallas y detenciones</h2>
   <p class="small text-body-secondary">Clasifica cada detención para el cálculo de confiabilidad. Incluye las pausas operacionales, como colación, inicio, cierre y cambios. Registra una sola vez los minutos de eventos simultáneos. Si el turno transcurrió sin detenciones, deja la lista vacía.</p>
   <datalist id="ptm-equipment"><% PtmEquipment.options.each do |name| %><option value="<%= name %>"></option><% end %></datalist>

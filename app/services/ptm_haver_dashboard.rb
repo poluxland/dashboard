@@ -1,4 +1,6 @@
 class PtmHaverDashboard
+  include HaverQuality
+
   Period = Data.define(:from, :to, :pareto)
   attr_reader :dashboard, :ideal, :days, :shifts, :totals, :pareto_causes
 
@@ -36,11 +38,14 @@ class PtmHaverDashboard
     values = @source.totals(rows)
     measured = rows.select { |row| row.production.present? && row.usable_times? }
     hours = measured.sum { |row| PtmReport::SHIFT_MINUTES - row.stopped_minutes }.fdiv(60)
-    { tons: values[:tons], good_bags: values[:sacks], rate: values[:rate]&.to_f,
-      performance: values[:rate]&.*(100.0 / ideal), availability: values[:available]&.to_f,
+    bags = bag_metrics(good_bags: rows.map(&:production), broken_bags: rows.map(&:broken_bags),
+      discarded_bags: rows.map(&:discarded_bags), unrecognized_bags: rows.map(&:unrecognized_bags))
+    availability = values[:available]&.to_f
+    performance = values[:rate]&.to_f&.*(100.0 / ideal)
+    bags.merge(tons: values[:tons], rate: values[:rate]&.to_f, performance: performance, availability: availability,
+      oee: calculate_oee(availability, performance, bags[:quality]),
       reliability: @source.reliability(rows)&.to_f, rotation_hours: hours,
       measured_tons: measured.sum(&:production) * PtmReport::TONS_PER_SACK,
-      limited_shifts: 0, missing_vorne: 0, missing_quality: 0, missing_unrecognized: 0,
-      broken: nil, quality: nil, oee: nil, broken_bags: nil, discarded_bags: nil, unrecognized_bags: nil }
+      limited_shifts: 0, missing_vorne: 0)
   end
 end

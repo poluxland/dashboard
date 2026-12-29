@@ -1,5 +1,6 @@
 class PtmReport < ApplicationRecord
   TONS_PER_SACK = 0.025
+  BAG_FIELDS = { broken_bags: "Sacos rotos", discarded_bags: "Sacos descartados", unrecognized_bags: "Sacos no reconocidos" }.freeze
   SHIFT_HOURS = 8
   SHIFT_MINUTES = SHIFT_HOURS * 60
   SHIFTS = { "TN" => "Noche", "TM" => "Mañana", "TT" => "Tarde" }.freeze
@@ -7,7 +8,7 @@ class PtmReport < ApplicationRecord
   accepts_nested_attributes_for :ptm_events, allow_destroy: true, reject_if: :all_blank
   validates :date, :author_email, presence: true
   validates :shift, inclusion: { in: SHIFTS.keys }, uniqueness: { scope: :date }
-  validates :production, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, allow_nil: true
+  validates :production, *BAG_FIELDS.keys, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, allow_nil: true
   validate :event_minutes_fit_shift, unless: -> { source_key.present? }
 
   def stopped_minutes

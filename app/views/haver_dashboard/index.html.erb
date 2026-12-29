@@ -9,7 +9,7 @@
   </div>
   <%= render "plants", active: plant.downcase %>
   <% if @ptm %>
-    <p class="text-body-secondary">Datos de Envasadora PTM. Esta planta no registra pérdidas de sacos. Los guiones indican datos no disponibles, incluidos calidad y OEE.</p>
+    <p class="text-body-secondary">Datos de Envasadora PTM. La calidad y el OEE requieren producción, sacos rotos y descartados informados. Los no reconocidos se muestran por separado.</p>
     <% if @report.days.empty? %><p class="alert alert-info">No hay turnos PTM en este período.</p><% end %>
   <% else %>
   <p class="text-body-secondary">Datos del reporte de envasadora y de Vorne. Los indicadores operacionales consideran turnos con producción Haver. El registro de calidad incluye las pérdidas informadas en turnos sin producción.</p>
@@ -50,9 +50,6 @@
             <%= number_field_tag :ideal, @report.ideal, form: "haver-range", min: "0.01", step: "any", class: "form-control form-control-sm w-auto" %>
             <%= button_tag "Aplicar ideal", form: "haver-range", class: "btn btn-sm btn-outline-primary" %>
           </div>
-        <% end %>
-        <% if @ptm && %w[broken bagCounts].include?(target) %>
-          <p class="small text-body-secondary">Sin registros de pérdidas de sacos en PTM.</p>
         <% end %>
         <div style="height: 310px"><canvas data-haver-dashboard-target="<%= target %>" role="img" aria-label="<%= title %> por día"></canvas></div></div></div>
       <div class="col-lg-3"><div class="card card-body h-100 bg-body-tertiary"><h3 class="h6">Resumen del período</h3><dl class="mb-0">
@@ -117,6 +114,7 @@
     <summary class="fw-semibold">Fuentes, fórmulas y datos pendientes</summary>
     <ul class="mt-3">
       <% if @ptm %>
+        <li>Calidad = (producción − rotos − descartados) ÷ producción × 100. OEE = disponibilidad × rendimiento × calidad, usando proporciones.</li>
         <li>Producción = sacos informados × 0,025 toneladas. Rendimiento efectivo = toneladas con tiempos válidos ÷ horas en marcha. Rendimiento % = rendimiento efectivo ÷ ideal × 100.</li>
         <li>Disponibilidad = horas en marcha ÷ horas de turno × 100. Cada turno dura 8 horas. Confiabilidad = horas en marcha ÷ (horas en marcha + horas de falla) × 100 en turnos con producción y detenciones clasificadas.</li>
       <% else %>

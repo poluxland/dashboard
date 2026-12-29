@@ -1,6 +1,40 @@
 require "test_helper"
 
 class PtmReportsControllerTest < ActionDispatch::IntegrationTest
+  test "PTM bag counts feed Haver quality and OEE on create and edit" do
+    sign_in_with_google
+    day = Date.yesterday
+    get new_ptm_report_path
+    PtmReport::BAG_FIELDS.each_key do |key|
+      assert_select "input#ptm_report_#{key}[type=number][min='0'][step='1']"
+    end
+    post ptm_reports_path, params: { ptm_report: { date: day, shift: "TM", production: 16000,
+      broken_bags: 80, discarded_bags: 240, unrecognized_bags: 9 } }
+    assert_response :redirect
+    report = PtmReport.find_by!(date: day, shift: "TM")
+    get edit_ptm_report_path(report)
+    assert_select "input#ptm_report_unrecognized_bags[value='9']"
+    get haver_dashboard_path(plant: "ptm", from: day, to: day)
+    assert_response :success
+    row = JSON.parse(css_select("[data-haver-dashboard-days-value]").first["data-haver-dashboard-days-value"]).sole
+    assert_equal [ 80, 240, 9 ], row.values_at("broken_bags", "discarded_bags", "unrecognized_bags")
+    assert_in_delta 98, row["quality"]
+    assert_in_delta 98, row["oee"]
+    assert_in_delta 0.5, row["broken"]
+    patch ptm_report_path(report), params: { ptm_report: { broken_bags: 0, discarded_bags: 0, unrecognized_bags: "" } }
+    assert_response :redirect
+    totals = PtmHaverDashboard.new(day..day).totals
+    assert_equal [ 100, 100, nil ], totals.values_at(:quality, :oee, :unrecognized_bags)
+    patch ptm_report_path(report), params: { ptm_report: { broken_bags: -1, discarded_bags: "1.5" } }
+    assert_response :unprocessable_entity
+    assert_equal 0, report.reload.broken_bags
+    PtmReport.create!(date: day, shift: "TT", production: 100, author_email: report.author_email)
+    totals = PtmHaverDashboard.new(day..day).totals
+    assert_nil totals[:quality]
+    assert_nil totals[:oee]
+    assert_equal 1, totals[:missing_quality]
+  end
+
   test "requires login" do
     get ptm_reports_path
     assert_redirected_to login_path

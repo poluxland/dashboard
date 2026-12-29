@@ -1,4 +1,6 @@
 class HaverDashboard
+  include HaverQuality
+
   class InvalidFilter < StandardError; end
 
   PARETO_LIMIT = 10
@@ -66,10 +68,6 @@ class HaverDashboard
 
   private
 
-  def ratio(numerator, denominator)
-    numerator / denominator.to_f if numerator && denominator && denominator.positive?
-  end
-
   def summarize(rows)
     bags = summarize_bags(rows)
     rows = rows.select { |row| row[:production]&.positive? }
@@ -88,7 +86,7 @@ class HaverDashboard
     quality = bags[:quality]
     reliability = ratio(operating, operating + failures)&.*(100)
     availability = ratio(operating, available)&.*(100)
-    oee = availability && performance && quality ? availability * performance * quality / 10_000 : nil
+    oee = calculate_oee(availability, performance, quality)
     bags.merge(tons: tons, rotation_hours: rotation_hours, measured_tons: measured_tons, rate: rate, performance: performance,
       availability: availability, reliability: reliability, oee: oee,
       available_hours: available / 3600, operating_hours: operating / 3600,
@@ -112,16 +110,6 @@ class HaverDashboard
       unrecognized_bags: rows.map { |row| row[:report].value_for_analytics("sacos_no_reconocidos_haver") },
       discarded_bags: rows.map { |row| row[:report].value_for_analytics("sacos_descartados_haver") }
     }
-    counts = quantities.transform_values { |values| values.compact.sum if values.any? { |value| !value.nil? } }
-    missing_quality = rows.count { |row| %w[sacos_rotos_haver sacos_descartados_haver].any? { |field| row[:report].value_for_analytics(field).nil? } }
-    losses = counts.values_at(:broken_bags, :discarded_bags).compact
-    total = losses.sum if losses.any?
-    loss_rate = ratio(total, counts[:good_bags])&.*(100) if missing_quality.zero? && quantities[:good_bags].none?(&:nil?)
-    broken_rate = ratio(counts[:broken_bags], counts[:good_bags])&.*(100) if quantities[:broken_bags].none?(&:nil?) && quantities[:good_bags].none?(&:nil?)
-    counts.merge(total_haver: total, quality: loss_rate && 100 - loss_rate,
-      broken: broken_rate,
-      missing_broken: quantities[:broken_bags].count(nil),
-      missing_unrecognized: quantities[:unrecognized_bags].count(nil),
-      missing_quality: missing_quality)
+    bag_metrics(quantities)
   end
 end
