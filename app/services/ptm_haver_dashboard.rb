@@ -1,11 +1,12 @@
 class PtmHaverDashboard
   include HaverQuality
 
+  DEFAULT_IDEAL = 30.0
   Period = Data.define(:from, :to, :pareto)
   attr_reader :dashboard, :ideal, :days, :shifts, :totals, :pareto_causes
 
   def initialize(range = nil, ideal = nil)
-    @ideal = HaverDashboard.parse_ideal(ideal)
+    @ideal = HaverDashboard.parse_ideal(ideal.presence || DEFAULT_IDEAL)
     @source = PtmDashboard.new("30", date_range: range)
     @dashboard = Period.new(@source.from, @source.to, causes)
     @pareto_causes = dashboard.pareto.first(HaverDashboard::PARETO_LIMIT)

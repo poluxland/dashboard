@@ -2,7 +2,7 @@
   <span class="small fw-semibold ms-2">Planta</span>
   <div class="btn-group">
     <% %w[lca ptm].each do |plant| %>
-      <% dates = { from: @report.dashboard.from, to: @report.dashboard.to, ideal: params[:ideal].presence }.compact %>
+      <% dates = { from: @report.dashboard.from, to: @report.dashboard.to } %>
       <%= link_to plant.upcase, haver_dashboard_path(dates.merge(plant: plant)),
             class: class_names("btn px-4", active == plant ? "btn-primary" : "btn-outline-primary"),
             aria: { current: ("page" if active == plant) } %>

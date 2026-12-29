@@ -25,6 +25,8 @@ class HaverDashboardControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", "Informe Haver · PTM"
     assert_select "input[name=plant][value=ptm]"
+    assert_select "input[name=ideal][value='30.0']"
+    assert_select "[data-haver-dashboard-ideal-value='30.0']"
     assert_equal targets, css_select("canvas").map { |node| node["data-haver-dashboard-target"] }
     data = css_select("[data-haver-dashboard-days-value]").first
     row = JSON.parse(data["data-haver-dashboard-days-value"]).sole
@@ -39,7 +41,9 @@ class HaverDashboardControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", haver_dashboard_path(**dates, plant: "lca")
     get url, params: { ideal: "65" }
     assert_select "input[name=ideal][value='65.0']"
-    assert_select "a[href=?]", haver_dashboard_path(**dates, plant: "lca", ideal: "65")
+    assert_select "a[href=?]", haver_dashboard_path(**dates, plant: "lca")
+    get haver_dashboard_path(**dates, plant: "lca", ideal: "50")
+    assert_select "a[href=?]", url
     get haver_dashboard_path, params: { plant: "ptm", from: day, to: day - 1 }
     assert_response :unprocessable_entity
     assert_select "h1", "Informe Haver · PTM"

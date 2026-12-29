@@ -8,8 +8,8 @@ class PtmReportsControllerTest < ActionDispatch::IntegrationTest
     PtmReport::BAG_FIELDS.each_key do |key|
       assert_select "input#ptm_report_#{key}[type=number][min='0'][step='1']"
     end
-    post ptm_reports_path, params: { ptm_report: { date: day, shift: "TM", production: 16000,
-      broken_bags: 80, discarded_bags: 240, unrecognized_bags: 9 } }
+    post ptm_reports_path, params: { ptm_report: { date: day, shift: "TM", production: 9600,
+      broken_bags: 48, discarded_bags: 144, unrecognized_bags: 9 } }
     assert_response :redirect
     report = PtmReport.find_by!(date: day, shift: "TM")
     get edit_ptm_report_path(report)
@@ -17,8 +17,9 @@ class PtmReportsControllerTest < ActionDispatch::IntegrationTest
     get haver_dashboard_path(plant: "ptm", from: day, to: day)
     assert_response :success
     row = JSON.parse(css_select("[data-haver-dashboard-days-value]").first["data-haver-dashboard-days-value"]).sole
-    assert_equal [ 80, 240, 9 ], row.values_at("broken_bags", "discarded_bags", "unrecognized_bags")
+    assert_equal [ 48, 144, 9 ], row.values_at("broken_bags", "discarded_bags", "unrecognized_bags")
     assert_in_delta 98, row["quality"]
+    assert_in_delta 30, row["rate"]
     assert_in_delta 98, row["oee"]
     assert_in_delta 0.5, row["broken"]
     patch ptm_report_path(report), params: { ptm_report: { broken_bags: 0, discarded_bags: 0, unrecognized_bags: "" } }
