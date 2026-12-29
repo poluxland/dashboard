@@ -44,6 +44,10 @@ class HaverDashboardSystemTest < ApplicationSystemTestCase
       assert_equal [ [ 10 ], [ 100 ] ], page.evaluate_script("#{chart}.datasets.map(series => series.data)")
       click_button "Promedio"
       assert_selector "dd", text: "35 min/turno"
+      assert_selector "dt", text: "Principal causa por tiempo"
+      assert_selector "dt", text: "Principal falla por tiempo"
+      assert_selector "dd", exact_text: "Motor"
+      assert_selector "dd", exact_text: "5 min/turno", count: 2
       assert_selector "dd", exact_text: "2"
       assert_selector "#haver-pareto-average tbody tr", count: 7
       assert_selector "tbody td", exact_text: "5", count: 7
@@ -51,6 +55,7 @@ class HaverDashboardSystemTest < ApplicationSystemTestCase
       assert_equal "Minutos por turno", page.evaluate_script("#{chart}.datasets[0].label")
       cumulative = page.evaluate_script("#{chart}.datasets[1].data")
       click_button "Total"
+      assert_no_selector "dt", text: "Principal falla por tiempo"
       assert_equal [ 10 ] * 7, page.evaluate_script("#{chart}.datasets[0].data")
       assert_equal cumulative, page.evaluate_script("#{chart}.datasets[1].data")
       assert_equal "Minutos detenidos", page.evaluate_script("#{chart}.datasets[0].label")

@@ -14,6 +14,16 @@ class HaverDashboardControllerTest < ActionDispatch::IntegrationTest
     get url
     assert_select "#haver-pareto dl[data-mode=average] dd", text: "30 min/turno"
     assert_equal [ 30 ], JSON.parse(css_select("#haver-pareto").first["data-average"])
+    assert_select "#haver-pareto dl[data-mode=average] dd", text: "Sin fallas identificadas"
+    PtmReport.find_by!(date: day, shift: "TT").ptm_events.create!(equipment: "Motor", reason: "Sensor", minutes: 12, stop_type: "failure")
+    get url
+    assert_select "#haver-pareto dl[data-mode=average]" do
+      assert_select "dd", text: "Inicio de turno"
+      assert_select "dd", text: "30 min/turno"
+      assert_select "dd", text: "Sensor"
+      assert_select "dd", text: "6 min/turno"
+      assert_select "dd", text: "100% del tiempo de fallas"
+    end
   end
 
   test "quick filters cover rolling and calendar periods on both plants" do

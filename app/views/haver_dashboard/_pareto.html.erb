@@ -79,6 +79,17 @@
           <dd class="fw-semibold"><%= dashboard_number(rows.first[:minutes], precision: 2, suffix: " min/turno") %></dd>
         <% end %>
         <% if rows.any? %><dd class="small text-body-secondary"><%= dashboard_number(rows.first[:percentage], suffix: (mode == "failures" ? "% del tiempo de fallas" : "% del tiempo de detenciones")) %></dd><% end %>
+        <% if mode == "average" %>
+          <% failure = HaverPareto.per_shift(failures.first(1), shift_count).first %>
+          <dt class="small fw-normal mt-3 border-top pt-3">Principal falla por tiempo</dt>
+          <% if failure %>
+            <dd class="h5"><%= failure[:label] %></dd>
+            <dd class="fw-semibold"><%= dashboard_number(failure[:minutes], precision: 2, suffix: " min/turno") %></dd>
+            <dd class="small text-body-secondary"><%= dashboard_number(failure[:percentage], suffix: "% del tiempo de fallas") %></dd>
+          <% else %>
+            <dd class="small text-body-secondary">Sin fallas identificadas</dd>
+          <% end %>
+        <% end %>
         <% end %>
       <% end %>
     </div>
