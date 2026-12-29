@@ -27,17 +27,6 @@
   <% if @report.totals[:limited_shifts].positive? %>
     <p class="small text-body-secondary">En <%= @report.totals[:limited_shifts] %> turnos de operación acotada se usan las horas declaradas y se omite la marca «Inicio de turno» de Vorne.</p>
   <% end %>
-  <% if @report.totals[:missing_vorne].positive? || @report.totals[:partial_vorne].positive? %>
-    <p class="alert alert-warning">
-      <% if @report.totals[:missing_vorne].positive? %>
-        Turnos con indicadores estimados por falta de Vorne: <%= @report.totals[:missing_vorne] %> de <%= @report.totals[:reports] %>.
-        Se estiman <%= dashboard_number(@report.totals[:estimated_failure_hours], precision: 2, suffix: " h") %> de fallas en esos turnos (15 % del tiempo de operación).
-      <% end %>
-      <% if @report.totals[:partial_vorne].positive? %>
-        Turnos con cobertura parcial: <%= @report.totals[:partial_vorne] %>. Si faltan registros de marcha, el rendimiento efectivo puede quedar sobreestimado.
-      <% end %>
-    </p>
-  <% end %>
   <p class="alert alert-warning" hidden data-haver-dashboard-target="error">No se pudieron cargar los gráficos. Puedes consultar los valores en la tabla.</p>
   <% [
     ["Rendimiento efectivo", "production", [["Producción", :tons, " t"], ["Rendimiento efectivo", :rate, " ton/h"], ["Efectividad", :performance, "%"]]],
