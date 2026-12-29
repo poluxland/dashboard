@@ -4,6 +4,7 @@ ruby "4.0.10"
 # Bundle edge Rails instead: gem "rails", github: "rails/rails", branch: "main"
 gem "rails", "~> 8.1.0", ">= 8.1.4.1"
 gem "rails-i18n"
+gem "psych", ">= 5.5.4", require: false
 
 # The modern asset pipeline for Rails [https://github.com/rails/propshaft]
 gem "propshaft"

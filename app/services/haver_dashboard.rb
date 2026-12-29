@@ -115,7 +115,7 @@ class HaverDashboard
 
     declared = row[:hours].to_f
     return declared if declared.positive? && declared <= row[:planned_hours]
-    return estimated_operation_seconds(row) / 3600.0 if row[:observed_seconds].zero?
+    estimated_operation_seconds(row) / 3600.0 if row[:observed_seconds].zero?
   end
 
   def estimated_operation_seconds(row)
