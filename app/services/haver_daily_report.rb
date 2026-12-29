@@ -27,7 +27,7 @@ class HaverDailyReport
     discarded_bags: "sacos_descartados_haver"
   }.freeze
 
-  attr_reader :cutoff, :shifts, :periods, :full_day, :production_range, :production_by_day,
+  attr_reader :estimated_dates, :cutoff, :shifts, :periods, :full_day, :production_range, :production_by_day,
               :pareto_range, :pareto_causes, :pareto_last_date
 
   def self.dashboard_filters(cutoff)
@@ -66,6 +66,9 @@ class HaverDailyReport
     start = [ slots.first.first, week.begin, month.begin, production_range.begin ].min
     dashboard = HaverDashboard.new(from: start.iso8601, to: last_report_date.iso8601, reported_before: cutoff)
     by_shift = dashboard.shifts.index_by { |row| [ row[:date], row[:shift] ] }
+    @estimated_dates = dashboard.days.filter_map do |day|
+      day[:date].strftime("%d/%m") if production_range.cover?(day[:date]) && day[:estimated_rates].positive?
+    end
     @production_by_day = dashboard.days.filter_map do |day|
       day.slice(:date, :tons, :rate) if production_range.cover?(day[:date]) && day[:tons]&.positive?
     end
@@ -75,7 +78,7 @@ class HaverDailyReport
       recorded = recent_reports[[ date, shift ]]
       metrics = by_shift[[ date, shift ]] || idle_metrics(recorded)
       status = shift_status(date, shift, recorded)
-      status += " · Indicadores estimados" if metrics[:missing_vorne].to_i.positive?
+      status += " · Indicadores estimados" if metrics[:missing_vorne].to_i.positive? || metrics[:estimated_rates].to_i.positive?
       metrics.merge(date: date, shift: shift, status: status,
                     received: recorded.present?, comment: recorded&.value_for_analytics("comentarios_haver"))
     end

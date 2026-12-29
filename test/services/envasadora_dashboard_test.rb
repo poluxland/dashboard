@@ -36,7 +36,9 @@ class EnvasadoraDashboardTest < ActiveSupport::TestCase
     assert_in_delta 2.5, night[:available_hours]
     assert_in_delta 2.5, night[:operating_hours]
     assert_in_delta 0, night[:estimated_failure_hours]
-    assert_nil night[:rate], "Declared hours do not establish measured rotation"
+    assert_in_delta 3456 * 0.025 / 2.5, night[:rate]
+    assert_equal 1, night[:estimated_rates]
+    assert_equal 0, night[:rotation_hours]
     causes = haver.dashboard.pareto.index_by { |cause| cause[:label] }
     assert_in_delta 17.75, causes.fetch("Cierre de turno")[:minutes]
     assert_in_delta 42.25, causes.fetch("Inicio de turno")[:minutes]

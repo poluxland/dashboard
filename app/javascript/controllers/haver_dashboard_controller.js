@@ -10,11 +10,12 @@ export default class extends EnvasadoraDashboardController {
       const [, month, date] = day.date.split("-")
       return `${date}/${month}`
     })
+    const rateLabels = labels.map((label, i) => days[i].estimated_rates > 0 ? label + " *" : label)
     const series = (label, key, color, options = {}) => ({
       label, data: days.map(day => day[key]), borderColor: color,
       backgroundColor: color, spanGaps: false, ...options
     })
-    this.addChart(this.productionTarget, labels, [
+    this.addChart(this.productionTarget, rateLabels, [
       series("Producción (t)", "tons", "#93c5fd", { type: "bar", yAxisID: "tons", order: 2 }),
       series("Rendimiento efectivo (ton/h)", "rate", "#2563eb", { type: "line", yAxisID: "rate" }),
       {
@@ -27,7 +28,7 @@ export default class extends EnvasadoraDashboardController {
       tons: { beginAtZero: true, title: { display: true, text: "Toneladas" } },
       rate: { position: "right", beginAtZero: true, grid: { drawOnChartArea: false }, title: { display: true, text: "Rendimiento (ton/h)" } }
     })
-    this.addChart(this.indicatorsTarget, labels, [
+    this.addChart(this.indicatorsTarget, rateLabels, [
       series("Disponibilidad", "availability", "#2563eb"),
       series("Confiabilidad", "reliability", "#16a34a"),
       series("OEE", "oee", "#d97706")

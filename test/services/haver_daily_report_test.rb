@@ -140,9 +140,10 @@ class HaverDailyReportTest < ActiveSupport::TestCase
     assert image.body.decoded.start_with?(HaverEmailChart::PNG_SIGNATURE)
     assert_operator image.body.decoded.bytesize, :>, 1000
     assert_includes message.html_part.decoded, image.url
-    assert_includes message.text_part.decoded, "29/10 · Producción 200 t · Rendimiento efectivo —"
+    assert_includes message.text_part.decoded, "29/10 · Producción 200 t · Rendimiento efectivo 50 t/h"
     assert_includes message.text_part.decoded, "Indicadores estimados"
     [ message.html_part, message.text_part ].each do |part|
+      assert_includes part.decoded, "Rendimiento con estimaciones en 29/10, 03/11."
       assert_not_includes part.decoded, "Turnos con indicadores estimados"
       assert_not_includes part.decoded, "Las horas efectivas se obtienen"
       assert_not_includes part.decoded, "Ideal Haver"

@@ -78,22 +78,37 @@ class HaverDashboard
     estimated_failures = estimated_operation * ESTIMATED_FAILURE_RATE
     failures = recorded.sum { |row| row[:failure_seconds] } + estimated_failures
     operating = recorded.sum { |row| row[:planned_hours] * 3600 - row[:downtime_seconds] } + estimated_operation
-    rotating = rows.select { |row| row[:rotation_seconds].positive? }
+    rotating, without_rotation = rows.partition { |row| row[:rotation_seconds].positive? }
     rotation_hours = rotating.sum { |row| row[:rotation_seconds] } / 3600.0
     measured_tons = rotating.sum { |row| row[:production] } * 0.025
-    rate = ratio(measured_tons, rotation_hours)
+    estimates = without_rotation.filter_map do |row|
+      hours = fallback_hours(row)
+      [ row[:production] * 0.025, hours ] if hours&.positive?
+    end
+    rate_tons = measured_tons + estimates.sum(&:first)
+    rate_hours = rotation_hours + estimates.sum(&:last)
+    rate = ratio(rate_tons, rate_hours)
     performance = ratio(rate, @ideal)&.*(100)
     quality = bags[:quality]
     reliability = ratio(operating, operating + failures)&.*(100)
     availability = ratio(operating, available)&.*(100)
     oee = calculate_oee(availability, performance, quality)
     bags.merge(tons: tons, rotation_hours: rotation_hours, measured_tons: measured_tons, rate: rate, performance: performance,
+      rate_tons: rate_tons, rate_hours: rate_hours, estimated_rates: estimates.size,
       availability: availability, reliability: reliability, oee: oee,
       available_hours: available / 3600, operating_hours: operating / 3600,
       operational_stop_hours: [ available - operating - failures, 0 ].max / 3600.0, failure_hours: failures / 3600,
       reports: rows.size, missing_vorne: missing.size, estimated_failure_hours: estimated_failures / 3600,
       limited_shifts: recorded.count { |row| row[:limited_haver_shift] },
       partial_vorne: recorded.count { |row| !row[:limited_haver_shift] && row[:coverage] < 100 })
+  end
+
+  def fallback_hours(row)
+    return if row[:downtime_seconds] >= row[:planned_hours] * 3600
+
+    declared = row[:hours].to_f
+    return declared if declared.positive? && declared <= row[:planned_hours]
+    return estimated_operation_seconds(row) / 3600.0 if row[:observed_seconds].zero?
   end
 
   def estimated_operation_seconds(row)

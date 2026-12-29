@@ -218,14 +218,18 @@ class HaverDashboardTest < ActiveSupport::TestCase
     copy.save!
     result = dashboard
     missing = result.shifts.find { |row| row[:date] == copy.date }
-    assert_nil missing[:rate]
+    assert_in_delta 100, missing[:rate]
+    assert_in_delta 99 * 4.0 / 7, missing[:oee]
+    assert_equal 1, missing[:estimated_rates]
     assert_in_delta 100 / 1.15, missing[:reliability]
     assert_in_delta 200.0 / 7, missing[:availability]
     assert_in_delta 0.3, missing[:estimated_failure_hours]
     assert_in_delta 4.7, missing[:operational_stop_hours]
     assert_equal 1, result.totals[:missing_vorne]
     assert_in_delta 400, result.totals[:tons]
-    assert_in_delta 50, result.totals[:rate]
+    assert_in_delta 400.0 / 6, result.totals[:rate]
+    assert_in_delta 4, result.totals[:rotation_hours]
+    assert_in_delta 6, result.totals[:rate_hours]
     assert_in_delta 600.0 / 7.3, result.totals[:reliability]
     assert_in_delta 600.0 / 13, result.totals[:availability]
     assert result.totals[:oee].positive?
@@ -239,7 +243,9 @@ class HaverDashboardTest < ActiveSupport::TestCase
       assert_in_delta 6 / 1.15, summary[:operating_hours]
       assert_in_delta 100 / 1.15, summary[:availability]
       assert_in_delta 100 / 1.15, summary[:reliability]
-      assert_nil summary[:rate]
+      assert_in_delta 200.0 / (hours.zero? ? 6 / 1.15 : 6), summary[:rate]
+      assert_equal 1, summary[:estimated_rates]
+      assert summary[:oee].positive?
       assert_in_delta 0, summary[:operational_stop_hours]
       assert_empty dashboard.dashboard.pareto
     end
@@ -248,6 +254,7 @@ class HaverDashboardTest < ActiveSupport::TestCase
     summary = dashboard.totals
     assert_equal 0, summary[:missing_vorne]
     assert_equal 0, summary[:estimated_failure_hours]
+    assert_equal 0, summary[:estimated_rates]
     assert_in_delta 100, summary[:reliability]
     assert_in_delta 100, summary[:availability]
     assert_in_delta 200.0 / 6, summary[:rate]

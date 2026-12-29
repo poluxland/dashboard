@@ -21,6 +21,9 @@ TRES TURNOS ANTERIORES
 
 RENDIMIENTO EFECTIVO
 Del <%= @report.production_range.begin.strftime("%d/%m") %> al <%= @report.production_range.end.strftime("%d/%m") %> · días con producción Haver
+<% if @report.estimated_dates.any? %>
+Rendimiento con estimaciones en <%= @report.estimated_dates.join(", ") %>.
+<% end %>
 <% if @report.production_data? -%>
 <% @report.production_by_day.each do |day| -%>
 <%= day[:date].strftime("%d/%m") %> · Producción <%= dashboard_number(day[:tons], suffix: " t") %> · Rendimiento efectivo <%= dashboard_number(day[:rate], suffix: " t/h") %>
