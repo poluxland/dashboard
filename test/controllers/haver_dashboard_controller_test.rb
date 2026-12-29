@@ -1,6 +1,32 @@
 require "test_helper"
 
 class HaverDashboardControllerTest < ActionDispatch::IntegrationTest
+  test "quick filters cover rolling and calendar periods on both plants" do
+    sign_in_with_google
+    travel_to Time.utc(2026, 12, 29, 15) do
+      PtmReport.create!(date: Date.new(2026, 12, 28), shift: "TM", production: 4000, author_email: "test@msindustrial.cl")
+      PtmReport.create!(date: Date.new(2026, 11, 30), shift: "TM", production: 2000, author_email: "test@msindustrial.cl")
+      { "week" => %w[2026-12-21 2026-12-27], "year" => %w[2026-01-01 2026-12-29],
+        "month" => %w[2026-12-01 2026-12-29], "previous" => %w[2026-11-01 2026-11-30] }.each do |period, dates|
+        %w[lca ptm].each do |plant|
+          get haver_dashboard_path(plant: plant, period: period)
+          assert_response :success
+          assert_select "nav[aria-label=Período] a[aria-current=page]", HaverPeriod::OPTIONS.fetch(period)
+          assert_select "#haver-range input[name=from][value=?]", dates.first
+          assert_select "#haver-range input[name=to][value=?]", dates.last
+          assert_select "#haver-summary .card", count: 5
+          assert_select "canvas", count: 5
+        end
+      end
+      get haver_dashboard_path(plant: "ptm", period: "all", ideal: 35)
+      assert_select "#haver-summary .h4", text: "150 t"
+      assert_select "a[href=?]", haver_dashboard_path(plant: "ptm", period: "7", ideal: "35")
+      get haver_dashboard_path(plant: "ptm", period: "7")
+      assert_select "input[name=from][value='2026-12-22']"
+      assert_select "#haver-summary .h4", text: "100 t"
+    end
+  end
+
   test "plant switch keeps dates and uses the protected PTM dashboard" do
     day = Date.yesterday
     dates = { from: day.iso8601, to: day.iso8601 }
@@ -33,6 +59,9 @@ class HaverDashboardControllerTest < ActionDispatch::IntegrationTest
     original = JSON.parse(charts)["days"].sole
     assert_equal original.values_at("tons", "rate", "available").map(&:to_f), row.values_at("tons", "rate", "availability")
     assert_equal 100, row["tons"]
+    assert_select "#haver-summary .h4", text: "60 min"
+    assert_select "#haver-summary .h4", text: "87,5%", count: 2
+    assert_select "#haver-summary .h4", text: "14,3 ton/h"
     assert_in_delta 87.5, row["reliability"]
     assert_nil row["quality"]
     assert_nil row["oee"]
@@ -89,6 +118,7 @@ class HaverDashboardControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[name=cutoff][value=?]", cutoff.iso8601(6)
     assert_select "#haver-pareto-detail tbody tr", count: 10
     assert_select "#haver-pareto dd", text: "66 min"
+    assert_select "#haver-summary .h4", text: "66 min"
     assert_select "#haver-pareto dd", text: "6"
     data = JSON.parse(Nokogiri::HTML(response.body).at_css("[data-haver-dashboard-pareto-value]")["data-haver-dashboard-pareto-value"])
     causes = HaverDailyReport.new(scheduled_at: cutoff).pareto_causes

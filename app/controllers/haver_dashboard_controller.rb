@@ -5,11 +5,14 @@ class HaverDashboardController < ApplicationController
 
   def index
     @ptm = ptm?
+    @period = params[:period].presence_in(HaverPeriod::OPTIONS.keys) if params[:from].blank? && params[:to].blank?
+    @period ||= "30" if params[:from].blank? && params[:to].blank? && params[:cutoff].blank?
     if @ptm
       range = date_range_filter(max_days: 3661)
       raise HaverDashboard::InvalidFilter, range.error if range.error
 
-      @report = PtmHaverDashboard.new(range.range, params[:ideal])
+      dates = range.range || HaverPeriod.range(@period, PtmReport)
+      @report = PtmHaverDashboard.new(dates, params[:ideal])
       return
     end
 
@@ -19,9 +22,14 @@ class HaverDashboardController < ApplicationController
       filters.merge!(HaverDailyReport.dashboard_filters(@cutoff)) if filters[:from].blank? && filters[:to].blank?
       filters[:reported_before] = @cutoff
     end
+    if @period && filters[:from].blank? && filters[:to].blank?
+      dates = HaverPeriod.range(@period, EnvasadoraReport)
+      filters.merge!(from: dates.begin.iso8601, to: dates.end.iso8601)
+    end
     @report = HaverDashboard.new(filters)
   rescue HaverDashboard::InvalidFilter, EnvasadoraDashboard::InvalidFilter => error
     flash.now[:alert] = error.message
+    @period = nil
     @cutoff = nil
     @report = @ptm ? PtmHaverDashboard.new : HaverDashboard.new
     render :index, status: :unprocessable_entity

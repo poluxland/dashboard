@@ -8,26 +8,9 @@
     <% end %>
   </div>
   <%= render "plants", active: plant.downcase %>
-  <% if @ptm %>
-    <p class="text-body-secondary">Datos de Envasadora PTM. La calidad y el OEE requieren producción, sacos rotos y descartados informados. Los no reconocidos se muestran por separado.</p>
-    <% if @report.days.empty? %><p class="alert alert-info">No hay turnos PTM en este período.</p><% end %>
-  <% else %>
-  <p class="text-body-secondary">Datos del reporte de envasadora y de Vorne. Los indicadores operacionales consideran turnos con producción Haver. El registro de calidad incluye las pérdidas informadas en turnos sin producción.</p>
-  <% end %>
-  <%= form_with url: haver_dashboard_path, id: "haver-range", method: :get, data: { turbo: false }, class: "card card-body mb-4" do |f| %>
-    <% if @ptm %><%= hidden_field_tag :plant, "ptm" %><% end %>
-    <% if @cutoff %><%= hidden_field_tag :cutoff, @cutoff.iso8601(6) %><% end %>
-    <div class="row g-3 align-items-end">
-      <div class="col-sm-5">
-        <%= f.label :from, "Desde", class: "form-label" %>
-        <%= f.date_field :from, value: @report.dashboard.from, required: true, class: "form-control" %>
-      </div>
-      <div class="col-sm-5">
-        <%= f.label :to, "Hasta", class: "form-label" %>
-        <%= f.date_field :to, value: @report.dashboard.to, required: true, class: "form-control" %>
-      </div>
-      <div class="col-sm-2"><%= f.submit "Consultar", class: "btn btn-primary w-100" %></div>
-    </div>
+  <%= render "summary", totals: @report.totals %>
+  <% if @report.days.empty? %>
+    <p class="alert alert-info">No hay turnos <%= plant %> en este período.</p>
   <% end %>
   <% if @cutoff %>
     <p class="small text-body-secondary">Corte del correo <%= @cutoff.strftime("%d/%m/%Y %H:%M") %> · hora de Chile. <%= link_to "Ver datos actualizados", haver_dashboard_path(from: @report.dashboard.from, to: @report.dashboard.to, ideal: @report.ideal) %></p>

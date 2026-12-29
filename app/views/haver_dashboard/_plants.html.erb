@@ -1,11 +1,31 @@
-<nav class="d-inline-flex align-items-center gap-3 border rounded p-2 mb-3 bg-body" aria-label="Planta">
-  <span class="small fw-semibold ms-2">Planta</span>
-  <div class="btn-group">
-    <% %w[lca ptm].each do |plant| %>
-      <% dates = { from: @report.dashboard.from, to: @report.dashboard.to } %>
-      <%= link_to plant.upcase, haver_dashboard_path(dates.merge(plant: plant)),
-            class: class_names("btn px-4", active == plant ? "btn-primary" : "btn-outline-primary"),
-            aria: { current: ("page" if active == plant) } %>
+<% dates = { from: @report.dashboard.from, to: @report.dashboard.to } %>
+<div class="card mb-3">
+  <div class="card-body p-2 p-md-3 d-flex flex-wrap align-items-center gap-2 gap-md-3">
+    <nav class="btn-group btn-group-sm" aria-label="Planta">
+      <% %w[lca ptm].each do |plant| %>
+        <%= link_to plant.upcase, haver_dashboard_path(dates.merge(plant: plant)),
+              class: class_names("btn px-3 fw-semibold", active == plant ? "btn-primary" : "btn-outline-primary"),
+              aria: { current: ("page" if active == plant) } %>
+      <% end %>
+    </nav>
+    <%= form_with url: haver_dashboard_path, id: "haver-range", method: :get, data: { turbo: false },
+          class: "d-flex align-items-center flex-wrap gap-2" do |f| %>
+      <% if @ptm %><%= hidden_field_tag :plant, "ptm" %><% end %>
+      <% if @cutoff %><%= hidden_field_tag :cutoff, @cutoff.iso8601(6) %><% end %>
+      <% { from: "Desde", to: "Hasta" }.each do |key, label| %>
+        <div class="d-flex align-items-center gap-1">
+          <%= f.label key, label, class: "small text-body-secondary" %>
+          <%= f.date_field key, value: dates.fetch(key), required: true, class: "form-control form-control-sm w-auto" %>
+        </div>
+      <% end %>
+      <%= f.submit "Consultar", class: "btn btn-sm btn-primary", name: nil %>
     <% end %>
+    <nav class="d-flex flex-wrap gap-1" aria-label="Período">
+      <% HaverPeriod::OPTIONS.each do |key, label| %>
+        <%= link_to label, haver_dashboard_path(plant: active, period: key, ideal: params[:ideal].presence),
+              class: class_names("btn btn-sm", @period == key ? "btn-primary" : "btn-light text-primary"),
+              aria: { current: ("page" if @period == key) } %>
+      <% end %>
+    </nav>
   </div>
-</nav>
+</div>
