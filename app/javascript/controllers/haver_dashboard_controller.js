@@ -1,7 +1,7 @@
 import EnvasadoraDashboardController from "controllers/envasadora_dashboard_controller"
 
 export default class extends EnvasadoraDashboardController {
-  static targets = ["production", "indicators", "broken", "bagCounts", "pareto", "error"]
+  static targets = ["production", "indicators", "broken", "bagCounts", "pareto", "error", "paretoButton", "paretoPanel"]
   static values = { ideal: Number, days: Array, pareto: Object }
 
   drawCharts() {
@@ -46,7 +46,38 @@ export default class extends EnvasadoraDashboardController {
     ], {
       y: { beginAtZero: true, ticks: { precision: 0 }, title: { display: true, text: "Cantidad de sacos" } }
     })
-    this.drawPareto(this.paretoValue)
+    this.drawPareto(this.selectedPareto())
+  }
+
+  selectedPareto() {
+    const active = this.paretoButtonTargets.find(button => button.getAttribute("aria-pressed") === "true")
+    if (active?.dataset.mode !== "failures") return this.paretoValue
+
+    const rows = JSON.parse(active.closest("section").dataset.failures)
+    return {
+      labels: rows.map(row => row.label),
+      minutes: rows.map(row => row.minutes),
+      cumulative: rows.map(row => row.cumulative)
+    }
+  }
+
+  selectPareto({ currentTarget }) {
+    const mode = currentTarget.dataset.mode
+    for (const button of this.paretoButtonTargets) {
+      const selected = button === currentTarget
+      button.setAttribute("aria-pressed", String(selected))
+      button.classList.toggle("btn-primary", selected)
+      button.classList.toggle("btn-outline-primary", !selected)
+    }
+    for (const panel of this.paretoPanelTargets) panel.hidden = panel.dataset.mode !== mode
+
+    const chart = this.charts?.find(item => item.canvas === this.paretoTarget)
+    if (!chart) return
+    const data = this.selectedPareto()
+    chart.data.labels = data.labels
+    chart.data.datasets[0].data = data.minutes
+    chart.data.datasets[1].data = data.cumulative
+    chart.update()
   }
 
   addChart(canvas, labels, datasets, scales, afterLabel) {

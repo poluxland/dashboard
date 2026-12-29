@@ -19,16 +19,22 @@ class PtmHaverDashboard
     @totals = summarize(@source.reports)
   end
 
+  def failure_pareto
+    causes(@source.reports.flat_map(&:ptm_events).select do |event|
+      event.stop_type == "failure" && !HaverPareto.excluded?(event.reason) && !HaverPareto.excluded?(event.equipment)
+    end)
+  end
+
   def pareto_chart
     { labels: pareto_causes.pluck(:label), minutes: pareto_causes.pluck(:minutes), cumulative: pareto_causes.pluck(:cumulative) }
   end
 
   private
 
-  def causes
-    counts = @source.reports.flat_map(&:ptm_events).select { |event| event.minutes.to_f > 5 }
+  def causes(events = @source.reports.flat_map(&:ptm_events))
+    counts = events.select { |event| event.minutes.to_f > 5 }
       .map { |event| event.reason.presence || "Sin informar" }.tally
-    rows = @source.pareto(:reason)
+    rows = @source.pareto(:reason, events: events)
     total = rows.sum { |row| row[:minutes] }
     rows.map do |row|
       row.merge(events: counts.fetch(row[:label], 0), percentage: total.positive? ? row[:minutes] * 100 / total : 0)

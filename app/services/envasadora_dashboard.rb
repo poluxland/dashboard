@@ -41,6 +41,10 @@ class EnvasadoraDashboard
     raise InvalidFilter, "Selecciona un período de hasta 10 años." if (@to - @from) > 3660
   end
 
+  def failure_pareto
+    ranked_causes(@failure_groups)
+  end
+
   def call
     build_rows
     add_production
@@ -201,6 +205,7 @@ class EnvasadoraDashboard
   end
 
   def add_events
+    @failure_groups = {}
     @counted_stops = Set.new
     @pareto_groups = Hash.new { |hash, key| hash[key] = { label: key, seconds: 0.0, ids: {} } }
     @failure_ids = {}
@@ -274,6 +279,11 @@ class EnvasadoraDashboard
     group[:seconds] += seconds
     # Count the event only in its first included segment, even across labels.
     group[:ids][event.id] = true if counted && @counted_stops.add?(event.id)
+    if @only_producing && impact == "Parada no planificada" && !HaverPareto.excluded?(reason)
+      failure = @failure_groups[reason] ||= { label: reason, seconds: 0.0, ids: {} }
+      failure[:seconds] += seconds
+      failure[:ids][event.id] = true if counted
+    end
   end
 
   def union_seconds(intervals)
@@ -319,7 +329,11 @@ class EnvasadoraDashboard
   end
 
   def build_pareto
-    all = @pareto_groups.values.sort_by { |group| [ -group[:seconds], group[:label] ] }
+    @pareto = ranked_causes(@pareto_groups)
+  end
+
+  def ranked_causes(groups)
+    all = groups.values.sort_by { |group| [ -group[:seconds], group[:label] ] }
     total = all.sum { |group| group[:seconds] }
     top = all.first(@limit)
     other = all.drop(@limit)
@@ -327,7 +341,7 @@ class EnvasadoraDashboard
       top << { label: "Otros (#{other.size})", seconds: other.sum { |group| group[:seconds] }, ids: other.reduce({}) { |memo, group| memo.merge(group[:ids]) } }
     end
     cumulative = 0.0
-    @pareto = top.map do |group|
+    top.map do |group|
       cumulative += group[:seconds]
       { label: group[:label], minutes: group[:seconds] / 60, events: group[:ids].size,
         percentage: divide(group[:seconds] * 100, total), cumulative: divide(cumulative * 100, total) }

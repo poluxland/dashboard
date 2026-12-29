@@ -58,6 +58,10 @@ class HaverDashboard
     raise InvalidFilter, "Revisa el rendimiento ideal."
   end
 
+  def failure_pareto
+    dashboard.failure_pareto
+  end
+
   def pareto_chart
     { labels: pareto_causes.pluck(:label), minutes: pareto_causes.pluck(:minutes), cumulative: pareto_causes.pluck(:cumulative) }
   end

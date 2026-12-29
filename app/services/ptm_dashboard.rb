@@ -58,8 +58,8 @@ class PtmDashboard
     operating_minutes.fdiv(denominator) * 100 unless denominator.zero?
   end
 
-  def pareto(attribute)
-    values = reports.flat_map(&:ptm_events).group_by { |event| event.public_send(attribute).presence || "Sin informar" }
+  def pareto(attribute, events: reports.flat_map(&:ptm_events))
+    values = events.group_by { |event| event.public_send(attribute).presence || "Sin informar" }
       .map { |label, events| { label: label, minutes: events.sum { |event| event.minutes.to_f }, events: events.size } }
       .sort_by { |row| -row[:minutes] }
     total = values.sum { |row| row[:minutes] }

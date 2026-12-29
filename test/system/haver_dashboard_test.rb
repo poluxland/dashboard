@@ -1,6 +1,41 @@
 require "application_system_test_case"
 
 class HaverDashboardSystemTest < ApplicationSystemTestCase
+  test "Pareto switches between all causes and failures without changing the period" do
+    day = Date.new(2026, 11, 16)
+    fields = EnvasadoraReport::SILOS.values.flat_map { |silo| silo[:readings] }.index_with(10)
+    EnvasadoraReport.create!(fields.merge(date: day, turno: "TM", prodhaver: 2000, horas_haver: 4,
+      author_email: "test@msindustrial.cl"))
+    source = TptImport.create!(filename: "pareto.xlsx", author_email: "test@msindustrial.cl")
+    [ "Inicio de turno", "Cierre de turno", "Aseo", "Power Off", "Motor", "Colación" ].each_with_index do |reason, i|
+      source.tpt_events.create!(reason: reason, impact: i == 5 ? "Parada planificada" : "Parada no planificada",
+        production_state: "Abajo", started_at: Time.utc(2026, 11, 16, 6 + i), duration_seconds: 600,
+        source_row: i + 1, source_fingerprint: SecureRandom.hex)
+    end
+    visit haver_dashboard_path(from: day, to: day)
+    within "#haver-pareto" do
+      assert_selector "button[aria-pressed=true]", text: "Total"
+      assert_selector "dd", text: "60 min"
+      find("summary").click
+      assert_selector "tbody tr", count: 6
+      click_button "Solo Fallas"
+      assert_selector "button[aria-pressed=true]", text: "Solo Fallas"
+      assert_selector "dd", text: "10 min"
+      assert_selector "tbody tr", count: 1
+      assert_selector "tbody td", text: "Motor"
+      assert_selector "dd", text: "100% del tiempo de fallas"
+      assert_selector "canvas[data-haver-dashboard-target=pareto][width]"
+      chart = "window.Chart.getChart(document.querySelector('#haver-pareto canvas')).data"
+      assert_equal [ "Motor" ], page.evaluate_script("#{chart}.labels")
+      assert_equal [ [ 10 ], [ 100 ] ], page.evaluate_script("#{chart}.datasets.map(series => series.data)")
+      click_button "Total"
+      assert_equal 6, page.evaluate_script("#{chart}.labels.length")
+      assert_selector "tbody tr", count: 6
+      assert_selector "dd", text: "60 min"
+    end
+    assert_field "Desde", with: day.iso8601
+  end
+
   test "compact controls and summaries fit desktop and mobile" do
     visit haver_dashboard_path
     assert_selector "#haver-summary .card", count: 5

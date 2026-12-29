@@ -51,7 +51,7 @@
         <% end %>
       </dl></div></div>
     </section>
-    <% if target == "indicators" %><%= render "pareto", causes: @report.pareto_causes, all_causes: @report.dashboard.pareto %><% end %>
+    <% if target == "indicators" %><%= render "pareto", all_causes: @report.dashboard.pareto %><% end %>
   <% end %>
   <section class="card card-body mb-4" id="haver-bag-quality">
     <h2 class="h5">Registro diario de sacos Haver</h2>

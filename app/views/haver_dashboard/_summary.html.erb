@@ -7,9 +7,9 @@
 <% cards = [
   ["Producción", "box-seam", totals[:tons], " t", dashboard_number(totals[:good_bags], precision: 0, suffix: " sacos")],
   ["Rendimiento por hora", "speedometer2", totals[:rate], " ton/h", dashboard_number(totals[:rate]&.fdiv(0.025), precision: 0, suffix: " sacos/h")],
-  ["Utilización", "stopwatch", totals[:utilization], "%", hours],
   ["Disponibilidad", "clock-history", totals[:availability], "%", "Operación ÷ tiempo de turno"],
-  ["Confiabilidad", "shield-check", totals[:reliability], "%", "Operación ÷ (operación + fallas)"]
+  ["Confiabilidad", "shield-check", totals[:reliability], "%", "Operación ÷ (operación + fallas)"],
+  ["Utilización", "stopwatch", totals[:utilization], "%", safe_join(["Tiempo efectivo de trabajo / tiempo total del turno", hours], tag.br)]
 ] %>
 <section id="haver-summary" aria-label="Indicadores del período" class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-2 g-md-3 mb-3">
   <% cards.each_with_index do |(label, icon, value, unit, detail), index| %>
