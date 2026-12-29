@@ -4,10 +4,13 @@ class HaverDashboardController < ApplicationController
   helper EnvasadoraDashboardHelper
 
   def index
-    if ptm?
-      @date_range = date_range_filter
-      @dashboard = PtmDashboard.new(params[:period], date_range: @date_range.range, rate_mode: params[:rate]) unless @date_range.error
-      return render :ptm, status: @date_range.error ? :unprocessable_entity : :ok
+    @ptm = ptm?
+    if @ptm
+      range = date_range_filter(max_days: 3661)
+      raise HaverDashboard::InvalidFilter, range.error if range.error
+
+      @report = PtmHaverDashboard.new(range.range, params[:ideal])
+      return
     end
 
     filters = params.permit(:from, :to, :period, :ideal).to_h
@@ -20,7 +23,7 @@ class HaverDashboardController < ApplicationController
   rescue HaverDashboard::InvalidFilter, EnvasadoraDashboard::InvalidFilter => error
     flash.now[:alert] = error.message
     @cutoff = nil
-    @report = HaverDashboard.new
+    @report = @ptm ? PtmHaverDashboard.new : HaverDashboard.new
     render :index, status: :unprocessable_entity
   end
 

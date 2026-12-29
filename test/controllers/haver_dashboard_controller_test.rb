@@ -6,6 +6,8 @@ class HaverDashboardControllerTest < ActionDispatch::IntegrationTest
     dates = { from: day.iso8601, to: day.iso8601 }
     get haver_dashboard_path, params: dates
     assert_select "nav[aria-label=Planta] a[aria-current=page]", "LCA"
+    targets = css_select("canvas").map { |node| node["data-haver-dashboard-target"] }
+    assert_equal %w[production indicators pareto broken bagCounts], targets
     url = haver_dashboard_path(**dates, plant: "ptm")
     assert_select "a[href=?]", url
     get url
@@ -15,16 +17,29 @@ class HaverDashboardControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select ".alert-info", "No hay turnos PTM en este período."
     assert_select "[data-controller=ptm-dashboard]", count: 0
-    PtmReport.create!(date: day, shift: "TM", production: 4000, author_email: "test@msindustrial.cl")
+    PtmReport.create!(date: day, shift: "TM", production: 4000, author_email: "test@msindustrial.cl",
+      ptm_events_attributes: [ { equipment: "Motor", reason: "Prueba PTM", minutes: 60, stop_type: "failure" } ])
     get ptm_reports_path, params: dates
     charts = css_select("[data-ptm-dashboard-charts-value]").first["data-ptm-dashboard-charts-value"]
     get url
     assert_response :success
     assert_select "h1", "Informe Haver · PTM"
     assert_select "input[name=plant][value=ptm]"
-    assert_select "canvas", count: 6
-    assert_equal charts, css_select("[data-ptm-dashboard-charts-value]").first["data-ptm-dashboard-charts-value"]
+    assert_equal targets, css_select("canvas").map { |node| node["data-haver-dashboard-target"] }
+    data = css_select("[data-haver-dashboard-days-value]").first
+    row = JSON.parse(data["data-haver-dashboard-days-value"]).sole
+    original = JSON.parse(charts)["days"].sole
+    assert_equal original.values_at("tons", "rate", "available").map(&:to_f), row.values_at("tons", "rate", "availability")
+    assert_equal 100, row["tons"]
+    assert_in_delta 87.5, row["reliability"]
+    assert_nil row["quality"]
+    assert_nil row["oee"]
+    assert_equal [ "Prueba PTM" ], JSON.parse(data["data-haver-dashboard-pareto-value"])["labels"]
+    assert_select "#haver-shift-detail, #haver-bag-quality", count: 2
     assert_select "a[href=?]", haver_dashboard_path(**dates, plant: "lca")
+    get url, params: { ideal: "65" }
+    assert_select "input[name=ideal][value='65.0']"
+    assert_select "a[href=?]", haver_dashboard_path(**dates, plant: "lca", ideal: "65")
     get haver_dashboard_path, params: { plant: "ptm", from: day, to: day - 1 }
     assert_response :unprocessable_entity
     assert_select "h1", "Informe Haver · PTM"

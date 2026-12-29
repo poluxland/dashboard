@@ -47,8 +47,8 @@ class PtmDashboard
     end
   end
 
-  def reliability
-    classified = reports.select do |report|
+  def reliability(rows = reports)
+    classified = rows.select do |report|
       report.production.to_i.positive? && report.usable_times? &&
         (report.source_key.blank? || report.ptm_events.any?) && report.ptm_events.all? { |event| event.stop_type.present? }
     end

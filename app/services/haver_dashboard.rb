@@ -7,13 +7,20 @@ class HaverDashboard
 
   attr_reader :ideal, :days, :shifts, :totals, :dashboard, :pareto_causes
 
+  def self.parse_ideal(value)
+    return DEFAULT_IDEAL if value.blank?
+
+    ideal = Float(value.to_s.tr(",", "."))
+    raise InvalidFilter, "El rendimiento ideal debe ser mayor que cero." unless ideal.finite? && ideal.positive?
+
+    ideal
+  rescue ArgumentError
+    raise InvalidFilter, "Revisa el rendimiento ideal."
+  end
+
   def initialize(params = {})
     values = params.to_h.stringify_keys
-    @ideal = DEFAULT_IDEAL
-    if values["ideal"].present?
-      @ideal = Float(values["ideal"].to_s.tr(",", "."))
-      raise InvalidFilter, "El rendimiento ideal debe ser mayor que cero." unless @ideal.finite? && @ideal.positive?
-    end
+    @ideal = self.class.parse_ideal(values["ideal"])
     filters = if values["from"].present? || values["to"].present?
       values.slice("from", "to")
     else

@@ -2,7 +2,11 @@
   <div class="col-lg-9">
     <div class="card card-body h-100">
       <h2 class="h5">Pareto de fallas y detenciones Haver</h2>
+      <% if @ptm %>
+        <p class="small text-body-secondary">Envasadora PTM · diez causas principales. Los minutos incluyen todas las duraciones y el conteo considera detenciones de más de 5 minutos.</p>
+      <% else %>
       <p class="small text-body-secondary">Vorne · minutos por causa en turnos con producción Haver. Se muestran hasta diez causas. El porcentaje acumulado y el resumen consideran todas las causas. Se incluyen las detenciones operacionales dentro del turno. El conteo incluye solo detenciones de más de 5 minutos. Los tiempos incluyen todas las duraciones.</p>
+      <% end %>
       <div style="height: 350px"><canvas data-haver-dashboard-target="pareto" role="img" aria-label="Pareto de detenciones Haver por causa y porcentaje acumulado"></canvas></div>
       <details class="mt-3">
         <summary>Ver detalle de causas</summary>
