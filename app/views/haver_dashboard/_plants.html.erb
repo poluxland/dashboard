@@ -1,9 +1,10 @@
 <% dates = { from: @report.dashboard.from, to: @report.dashboard.to } %>
+<% selection = @period ? { period: @period } : dates %>
 <div class="card mb-3">
   <div class="card-body p-2 p-md-3 d-flex flex-wrap align-items-center gap-2 gap-md-3">
     <nav class="btn-group btn-group-sm" aria-label="Planta">
       <% %w[lca ptm].each do |plant| %>
-        <%= link_to plant.upcase, haver_dashboard_path(dates.merge(plant: plant)),
+        <%= link_to plant.upcase, haver_dashboard_path(selection.merge(plant: plant)),
               class: class_names("btn px-3 fw-semibold", active == plant ? "btn-primary" : "btn-outline-primary"),
               aria: { current: ("page" if active == plant) } %>
       <% end %>

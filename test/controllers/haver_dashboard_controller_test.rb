@@ -27,6 +27,21 @@ class HaverDashboardControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "plant links keep each quick period active in both directions" do
+    sign_in_with_google
+    HaverPeriod::OPTIONS.each do |period, label|
+      get haver_dashboard_path(period: period, ideal: 55)
+      { "PTM" => "30.0", "LCA" => "50.0" }.each do |plant, ideal|
+        link = css_select("nav[aria-label=Planta] a").find { |a| a.text == plant }
+        get link["href"]
+        assert_response :success
+        assert_select "nav[aria-label=Planta] a[aria-current=page]", plant
+        assert_select "nav[aria-label=Período] a.btn-primary[aria-current=page]", label
+        assert_select "input[name=ideal][value=?]", ideal
+      end
+    end
+  end
+
   test "plant switch keeps dates and uses the protected PTM dashboard" do
     day = Date.yesterday
     dates = { from: day.iso8601, to: day.iso8601 }
