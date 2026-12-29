@@ -59,8 +59,9 @@ class HaverDashboardControllerTest < ActionDispatch::IntegrationTest
     original = JSON.parse(charts)["days"].sole
     assert_equal original.values_at("tons", "rate", "available").map(&:to_f), row.values_at("tons", "rate", "availability")
     assert_equal 100, row["tons"]
-    assert_select "#haver-summary .h4", text: "60 min"
-    assert_select "#haver-summary .h4", text: "87,5%", count: 2
+    assert_select "#haver-summary .card", text: /Utilización.*87,5%.*7 h de 8 h/m
+    assert_select "#haver-summary", text: /Detenciones registradas/, count: 0
+    assert_select "#haver-summary .h4", text: "87,5%", count: 3
     assert_select "#haver-summary .h4", text: "14,3 ton/h"
     assert_in_delta 87.5, row["reliability"]
     assert_nil row["quality"]
@@ -118,7 +119,7 @@ class HaverDashboardControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[name=cutoff][value=?]", cutoff.iso8601(6)
     assert_select "#haver-pareto-detail tbody tr", count: 10
     assert_select "#haver-pareto dd", text: "66 min"
-    assert_select "#haver-summary .h4", text: "66 min"
+    assert_select "#haver-summary .card", text: /Utilización.*50%.*4 h de 8 h/m
     assert_select "#haver-pareto dd", text: "6"
     data = JSON.parse(Nokogiri::HTML(response.body).at_css("[data-haver-dashboard-pareto-value]")["data-haver-dashboard-pareto-value"])
     causes = HaverDailyReport.new(scheduled_at: cutoff).pareto_causes

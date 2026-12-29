@@ -230,6 +230,7 @@ class HaverDashboardTest < ActiveSupport::TestCase
     assert_in_delta 400.0 / 6, result.totals[:rate]
     assert_in_delta 4, result.totals[:rotation_hours]
     assert_in_delta 6, result.totals[:rate_hours]
+    assert_in_delta 600.0 / 13, result.totals[:utilization]
     assert_in_delta 600.0 / 7.3, result.totals[:reliability]
     assert_in_delta 600.0 / 13, result.totals[:availability]
     assert result.totals[:oee].positive?
@@ -294,6 +295,7 @@ class HaverDashboardTest < ActiveSupport::TestCase
     summary = dashboard.totals
     assert_in_delta 6, summary[:available_hours]
     assert_in_delta 0, summary[:availability]
+    assert_in_delta 0, summary[:utilization]
     assert_nil summary[:rate]
     assert_nil summary[:reliability]
   end

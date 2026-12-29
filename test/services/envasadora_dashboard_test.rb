@@ -34,6 +34,7 @@ class EnvasadoraDashboardTest < ActiveSupport::TestCase
     night = haver.shifts.find { |shift| shift[:shift] == "TN" }
     assert_equal 3456, night[:good_bags]
     assert_in_delta 2.5, night[:available_hours]
+    assert_in_delta 250.0 / 9, night[:utilization]
     assert_in_delta 2.5, night[:operating_hours]
     assert_in_delta 0, night[:estimated_failure_hours]
     assert_in_delta 3456 * 0.025 / 2.5, night[:rate]

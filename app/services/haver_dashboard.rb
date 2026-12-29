@@ -87,6 +87,8 @@ class HaverDashboard
     end
     rate_tons = measured_tons + estimates.sum(&:first)
     rate_hours = rotation_hours + estimates.sum(&:last)
+    # Limited operation changes availability, but utilization uses the full shift.
+    shift_hours = rows.sum { |row| (row[:finish] - row[:start]) / 3600.0 }
     rate = ratio(rate_tons, rate_hours)
     performance = ratio(rate, @ideal)&.*(100)
     quality = bags[:quality]
@@ -94,6 +96,7 @@ class HaverDashboard
     availability = ratio(operating, available)&.*(100)
     oee = calculate_oee(availability, performance, quality)
     bags.merge(tons: tons, rotation_hours: rotation_hours, measured_tons: measured_tons, rate: rate, performance: performance,
+      effective_hours: rate_hours, shift_hours: shift_hours, utilization: ratio(rate_hours, shift_hours)&.*(100),
       rate_tons: rate_tons, rate_hours: rate_hours, estimated_rates: estimates.size,
       availability: availability, reliability: reliability, oee: oee,
       available_hours: available / 3600, operating_hours: operating / 3600,
