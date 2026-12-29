@@ -1,6 +1,4 @@
 class HaverDashboardController < ApplicationController
-  skip_before_action :authenticate_user!, if: -> { !ptm? }
-
   helper EnvasadoraDashboardHelper
 
   def index

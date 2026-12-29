@@ -1,6 +1,16 @@
 require "application_system_test_case"
 
 class HaverDashboardSystemTest < ApplicationSystemTestCase
+  setup do
+    OmniAuth.config.mock_auth[:google_oauth2] = OmniAuth::AuthHash.new(
+      provider: "google_oauth2", uid: "ptm-test",
+      info: { email: "usuario@msindustrial.cl", name: "Usuario", email_verified: true },
+      extra: { id_info: { "hd" => "msindustrial.cl", "email_verified" => true } }
+    )
+    visit "/auth/google_oauth2/callback"
+    assert_current_path root_path
+  end
+
   test "quality chart shows discarded bags as a percentage of good bags" do
     day = Date.new(2026, 11, 16)
     fields = EnvasadoraReport::SILOS.values.flat_map { |silo| silo[:readings] }.index_with(10)

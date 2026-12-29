@@ -68,6 +68,7 @@ class HaverDashboardControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "plant switch keeps dates and uses the protected PTM dashboard" do
+    sign_in_with_google
     day = Date.yesterday
     dates = { from: day.iso8601, to: day.iso8601 }
     get haver_dashboard_path, params: dates
@@ -76,9 +77,6 @@ class HaverDashboardControllerTest < ActionDispatch::IntegrationTest
     assert_equal %w[production indicators pareto broken bagCounts], targets
     url = haver_dashboard_path(**dates, plant: "ptm")
     assert_select "a[href=?]", url
-    get url
-    assert_redirected_to login_path
-    sign_in_with_google
     get url
     assert_response :success
     assert_select ".alert-info", "No hay turnos PTM en este período."
@@ -120,12 +118,18 @@ class HaverDashboardControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", "Informe Haver · PTM"
   end
 
-  test "visitors can consult and filter the report while creating a report requires login" do
-    get haver_dashboard_path
-    assert_response :success
-    assert_select "h1", "Informe Haver · LCA"
-    assert_select "a[href=?]", new_envasadora_report_path, count: 0
+  test "the report requires login for every plant and preserves the requested URL" do
+    [ haver_dashboard_path, haver_dashboard_path(plant: "ptm"), haver_dashboard_path(plant: "lca", period: "week") ].each do |path|
+      get path
+      assert_redirected_to login_path
+      assert_equal path, session[:return_to]
+    end
+    get new_envasadora_report_path
+    assert_redirected_to login_path
+  end
 
+  test "signed in users can filter the report" do
+    sign_in_with_google
     get haver_dashboard_path, params: { from: "2026-12-01", to: "2026-12-19", ideal: "55" }
     assert_response :success
     assert_select "#consulta-diaria, button[name=period]", count: 0
@@ -135,9 +139,6 @@ class HaverDashboardControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[name=ideal][form=haver-range][value='55.0']"
     get haver_dashboard_path, params: { from: "2026-12-19", to: "2026-12-01" }
     assert_response :unprocessable_entity
-
-    get new_envasadora_report_path
-    assert_redirected_to login_path
   end
 
   test "the email link reproduces the ten causes at the Chilean cutoff even after later imports" do
@@ -156,6 +157,10 @@ class HaverDashboardControllerTest < ActionDispatch::IntegrationTest
     link = Nokogiri::HTML(message.html_part.decoded).css("a").find { |a| a.text == "Ver Informe Haver" }["href"]
     assert_includes message.text_part.decoded, link
     get URI.parse(link).request_uri
+    assert_redirected_to login_path
+    sign_in_with_google
+    assert_redirected_to URI.parse(link).request_uri
+    follow_redirect!
     assert_response :success
     assert_select "input[name=cutoff][value=?]", cutoff.iso8601(6)
     assert_select "#haver-pareto-detail tbody tr", count: 10
