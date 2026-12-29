@@ -5,7 +5,7 @@
       <% if @ptm %>
         <p class="small text-body-secondary">Envasadora PTM · diez causas principales. Los minutos incluyen todas las duraciones y el conteo considera detenciones de más de 5 minutos.</p>
       <% else %>
-      <p class="small text-body-secondary">Vorne · minutos por causa en turnos con producción Haver. Se muestran hasta diez causas. El porcentaje acumulado y el resumen consideran todas las causas. Se incluyen las detenciones operacionales dentro del turno. El conteo incluye solo detenciones de más de 5 minutos. Los tiempos incluyen todas las duraciones.</p>
+      <p class="small text-body-secondary">Vorne · minutos por causa en turnos con producción Haver. Se muestran hasta diez causas. El porcentaje acumulado y el resumen consideran todas las causas. Se incluyen las detenciones operacionales dentro del turno. El conteo incluye solo detenciones de más de 5 minutos. Los tiempos incluyen todas las duraciones. Si «Inicio de turno» cruza el cambio de turno, los minutos anteriores se asignan a «Cierre de turno» y los posteriores a «Inicio de turno». El evento se cuenta una sola vez en el primer tramo incluido.</p>
       <% end %>
       <div style="height: 350px"><canvas data-haver-dashboard-target="pareto" role="img" aria-label="Pareto de detenciones Haver por causa y porcentaje acumulado"></canvas></div>
       <details class="mt-3">

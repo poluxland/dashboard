@@ -201,6 +201,7 @@ class EnvasadoraDashboard
   end
 
   def add_events
+    @counted_stops = Set.new
     @pareto_groups = Hash.new { |hash, key| hash[key] = { label: key, seconds: 0.0, ids: {} } }
     @failure_ids = {}
     @negative_count = 0
@@ -262,11 +263,17 @@ class EnvasadoraDashboard
     # Qualify the original stop once, even when its minutes span two shifts.
     counted = event.duration_seconds > @count_stops_over_seconds
     row[:event_ids] << event.id if counted
+    # Vorne can label both sides of a shift boundary as a single startup.
+    if @only_producing && @source == "haver" && reason == "Inicio de turno" &&
+        interval.first > row[:start] && interval.last == row[:finish]
+      reason = "Cierre de turno"
+    end
     row[:causes][reason] += seconds
     label = { "reason" => reason, "impact" => impact, "production_state" => event.production_state }.fetch(@pareto_mode)
     group = @pareto_groups[label]
     group[:seconds] += seconds
-    group[:ids][event.id] = true if counted
+    # Count the event only in its first included segment, even across labels.
+    group[:ids][event.id] = true if counted && @counted_stops.add?(event.id)
   end
 
   def union_seconds(intervals)

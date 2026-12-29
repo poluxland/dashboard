@@ -15,6 +15,29 @@ class HaverDashboardTest < ActiveSupport::TestCase
     HaverDashboard.new(period: "7", ideal: ideal)
   end
 
+  test "splits Vorne startup at the scheduled shift boundary without duplicating the stop" do
+    TptEvent.delete_all
+    monday = Date.new(2026, 11, 16)
+    @report.update!(date: monday)
+    @report.dup.tap { |report| report.turno = "TT" }.save!
+    event = TptImport.first.tpt_events.create!(started_at: Time.utc(2026, 11, 16, 13, 42, 15),
+      duration_seconds: 3975, impact: "No programada", reason: "Inicio de turno",
+      production_state: "Sin producción", source_row: 1, source_fingerprint: SecureRandom.hex)
+    result = dashboard
+    causes = result.pareto_causes.index_by { |cause| cause[:label] }
+    assert_in_delta 17.75, causes.fetch("Cierre de turno")[:minutes]
+    assert_in_delta 48.5, causes.fetch("Inicio de turno")[:minutes]
+    assert_equal 1, causes.values.sum { |cause| cause[:events] }
+    assert_in_delta 100, causes.values.sum { |cause| cause[:percentage] }
+    assert_equal "Inicio de turno", event.reload.reason
+    event.update!(reason: "Otra causa")
+    baseline = dashboard
+    assert_equal baseline.totals, result.totals
+    assert_in_delta baseline.pareto_causes.sole[:minutes], causes.values.sum { |cause| cause[:minutes] }
+    event.update!(reason: "Inicio de turno", started_at: Time.utc(2026, 11, 16, 14))
+    assert_equal "Inicio de turno", dashboard.pareto_causes.sole[:label]
+  end
+
   test "counts stops strictly longer than five minutes while retaining every minute" do
     TptEvent.delete_all
     [ 299, 300, 300.001 ].each_with_index do |seconds, index|
