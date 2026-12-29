@@ -1,0 +1,11 @@
+<nav class="d-inline-flex align-items-center gap-3 border rounded p-2 mb-3 bg-body" aria-label="Planta">
+  <span class="small fw-semibold ms-2">Planta</span>
+  <div class="btn-group">
+    <% %w[lca ptm].each do |plant| %>
+      <% dates = params.permit(:from, :to).to_h %>
+      <%= link_to plant.upcase, haver_dashboard_path(dates.merge(plant: plant)),
+            class: class_names("btn px-4", active == plant ? "btn-primary" : "btn-outline-primary"),
+            aria: { current: ("page" if active == plant) } %>
+    <% end %>
+  </div>
+</nav>

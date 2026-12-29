@@ -6,6 +6,7 @@
       <%= link_to "Nuevo reporte de envasadora", new_envasadora_report_path, class: "btn btn-primary" %>
     <% end %>
   </div>
+  <%= render "plants", active: "lca" %>
   <p class="text-body-secondary">Datos del reporte de envasadora y de Vorne. Los indicadores operacionales consideran turnos con producción Haver. El registro de calidad incluye las pérdidas informadas en turnos sin producción.</p>
   <%= form_with url: haver_dashboard_path, id: "haver-range", method: :get, data: { turbo: false }, class: "card card-body mb-4" do |f| %>
     <% if @cutoff %><%= hidden_field_tag :cutoff, @cutoff.iso8601(6) %><% end %>

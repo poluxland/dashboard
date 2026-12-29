@@ -1,0 +1,29 @@
+<% content_for :title, "Informe Haver · PTM" %>
+<div class="py-4"<% if @dashboard&.reports&.any? %> data-controller="ptm-dashboard" data-ptm-dashboard-charts-value="<%= @dashboard.charts.to_json %>"<% end %>>
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+    <h1 class="h3 fw-bold mb-0">Informe Haver · PTM</h1>
+    <%= link_to "Ver turnos PTM", ptm_reports_path(params.permit(:from, :to, :period, :rate)), class: "btn btn-outline-primary" %>
+  </div>
+  <%= render "plants", active: "ptm" %>
+  <p class="text-body-secondary">Producción y detenciones de Envasadora PTM · turnos de 8 horas · sacos de 25 kg.</p>
+  <nav class="d-flex flex-wrap gap-2 mb-3" aria-label="Período">
+    <% PtmDashboard::PERIODS.each do |key, label| %>
+      <%= link_to label, haver_dashboard_path(plant: "ptm", period: key),
+            class: class_names("btn btn-sm", @dashboard&.period == key ? "btn-primary" : "btn-outline-primary") %>
+    <% end %>
+  </nav>
+  <%= form_with url: haver_dashboard_path, method: :get, id: "haver-range", class: "card card-body mb-4" do %>
+    <%= hidden_field_tag :plant, "ptm" %>
+    <div class="row g-3 align-items-end">
+      <%= render "shared/date_range_fields", range: @dashboard || @date_range, required: true %>
+      <div class="col-auto"><%= submit_tag "Consultar", name: nil, class: "btn btn-primary" %></div>
+    </div>
+  <% end %>
+  <% if @dashboard %>
+    <% if @dashboard.reports.empty? %>
+      <p class="alert alert-info">No hay turnos PTM en este período.</p>
+    <% else %>
+      <%= render "ptm_reports/indicators" %>
+    <% end %>
+  <% end %>
+</div>

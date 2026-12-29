@@ -1,6 +1,35 @@
 require "test_helper"
 
 class HaverDashboardControllerTest < ActionDispatch::IntegrationTest
+  test "plant switch keeps dates and uses the protected PTM dashboard" do
+    day = Date.yesterday
+    dates = { from: day.iso8601, to: day.iso8601 }
+    get haver_dashboard_path, params: dates
+    assert_select "nav[aria-label=Planta] a[aria-current=page]", "LCA"
+    url = haver_dashboard_path(**dates, plant: "ptm")
+    assert_select "a[href=?]", url
+    get url
+    assert_redirected_to login_path
+    sign_in_with_google
+    get url
+    assert_response :success
+    assert_select ".alert-info", "No hay turnos PTM en este período."
+    assert_select "[data-controller=ptm-dashboard]", count: 0
+    PtmReport.create!(date: day, shift: "TM", production: 4000, author_email: "test@msindustrial.cl")
+    get ptm_reports_path, params: dates
+    charts = css_select("[data-ptm-dashboard-charts-value]").first["data-ptm-dashboard-charts-value"]
+    get url
+    assert_response :success
+    assert_select "h1", "Informe Haver · PTM"
+    assert_select "input[name=plant][value=ptm]"
+    assert_select "canvas", count: 6
+    assert_equal charts, css_select("[data-ptm-dashboard-charts-value]").first["data-ptm-dashboard-charts-value"]
+    assert_select "a[href=?]", haver_dashboard_path(**dates, plant: "lca")
+    get haver_dashboard_path, params: { plant: "ptm", from: day, to: day - 1 }
+    assert_response :unprocessable_entity
+    assert_select "h1", "Informe Haver · PTM"
+  end
+
   test "visitors can consult and filter the report while creating a report requires login" do
     get haver_dashboard_path
     assert_response :success

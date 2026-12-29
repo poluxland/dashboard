@@ -1,0 +1,57 @@
+  <% totals = @dashboard.totals %>
+  <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-3 mb-4">
+    <div class="col">
+      <div class="card card-body h-100">
+        <div class="small">Producción</div>
+        <div class="h4 mb-1"><%= dashboard_number(totals[:tons], suffix: " t") %></div>
+        <% if totals[:sacks] %><div class="small text-body-secondary"><%= dashboard_number(totals[:sacks], suffix: " sacos") %></div><% end %>
+      </div>
+    </div>
+    <div class="col">
+      <% rates = @dashboard.rates %>
+      <div class="card card-body h-100" id="ptm-rate" data-controller="ptm-rate">
+        <div class="small">Rendimiento por hora</div>
+        <div aria-live="polite" aria-atomic="true">
+          <div class="h4 mb-1" data-ptm-rate-target="tons"><%= dashboard_number(totals[:rate], suffix: " ton/h") %></div>
+          <%= tag.div class: "small text-body-secondary", hidden: totals[:sack_rate].nil?, data: { ptm_rate_target: "sacks" } do %>
+            <%= dashboard_number(totals[:sack_rate], suffix: " sacos/h") if totals[:sack_rate] %>
+          <% end %>
+        </div>
+        <div class="d-flex flex-wrap gap-1 mt-2" role="group" aria-label="Base de cálculo del rendimiento">
+          <% PtmDashboard::RATE_MODES.each do |key, mode| %>
+            <% selected = @dashboard.rate_mode == key %>
+            <% rate = rates.fetch(key) %>
+            <%= tag.button mode[:label], type: "button",
+                           class: class_names("btn btn-sm text-nowrap px-2 py-0", selected ? "btn-primary" : "btn-outline-primary"),
+                           title: mode[:description], aria: { pressed: selected.to_s, label: "#{mode[:label]} · #{mode[:description]}" },
+                           data: { action: "ptm-rate#select", ptm_rate_target: "button", tons: dashboard_number(rate[:rate], suffix: " ton/h"),
+                                   sacks: (dashboard_number(rate[:sack_rate], suffix: " sacos/h") if rate[:sack_rate]), description: mode[:description] } %>
+          <% end %>
+        </div>
+        <p class="small text-body-secondary mt-1 mb-0" data-ptm-rate-target="description"><%= PtmDashboard::RATE_MODES.fetch(@dashboard.rate_mode)[:description] %></p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card card-body h-100">
+        <div class="small">Detenciones registradas</div>
+        <div class="h4 mb-1"><%= dashboard_number(totals[:minutes], suffix: " min") %></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card card-body h-100" id="ptm-availability">
+        <div class="small">Disponibilidad</div>
+        <div class="h4 mb-1"><%= dashboard_number(totals[:available], suffix: "%") %></div>
+        <p class="small text-body-secondary mb-0">(Turno − fallas − detenciones operacionales) ÷ turno × 100</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card card-body h-100" id="ptm-reliability">
+        <div class="small">Confiabilidad</div>
+        <div class="h4 mb-1"><%= dashboard_number(@dashboard.reliability, suffix: "%") %></div>
+        <p class="small text-body-secondary mb-0">h operación ÷ (h operación + h falla) × 100</p>
+      </div>
+    </div>
+  </div>
+  <p class="small text-body-secondary"><%= @dashboard.reports.size %> turnos · <%= totals[:events] %> registros · <%= totals[:missing_production] %> turnos sin producción informada · tiempos utilizables en <%= totals[:coverage] %> turnos.</p>
+  <p class="alert alert-warning" hidden data-ptm-dashboard-target="error">No se pudieron cargar los gráficos. Los datos están disponibles en el detalle.</p>
+  <div class="row g-3"><% [["Producción y rendimiento diario", "production"], ["Detenciones por día", "stops"], ["Producción por turno", "shifts"], ["Disponibilidad por día", "availability"], ["Pareto por equipo / fase", "equipment"], ["Pareto por causa", "causes"]].each do |title, target| %><section class="col-lg-6"><div class="card card-body"><h2 class="h5"><%= title %></h2><div style="height: 330px"><canvas data-ptm-dashboard-target="<%= target %>" role="img" aria-label="<%= title %>"></canvas></div></div></section><% end %></div>
