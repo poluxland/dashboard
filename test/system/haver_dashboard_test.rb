@@ -43,6 +43,7 @@ class HaverDashboardSystemTest < ApplicationSystemTestCase
       assert_equal [ "Motor" ], page.evaluate_script("#{chart}.labels")
       assert_equal [ [ 10 ], [ 100 ] ], page.evaluate_script("#{chart}.datasets.map(series => series.data)")
       click_button "Promedio"
+      assert_no_selector "dd", text: /% del tiempo/
       assert_selector "dd", text: "35 min/turno"
       assert_selector "dt", text: "Principal causa por tiempo"
       assert_selector "dt", text: "Principal falla por tiempo"

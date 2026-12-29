@@ -22,7 +22,7 @@ class HaverDashboardControllerTest < ActionDispatch::IntegrationTest
       assert_select "dd", text: "30 min/turno"
       assert_select "dd", text: "Sensor"
       assert_select "dd", text: "6 min/turno"
-      assert_select "dd", text: "100% del tiempo de fallas"
+      assert_select "dd", text: /% del tiempo/, count: 0
     end
   end
 
