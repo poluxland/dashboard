@@ -1,6 +1,21 @@
 require "test_helper"
 
 class HaverDashboardControllerTest < ActionDispatch::IntegrationTest
+  test "average uses all PTM shifts and handles empty filters" do
+    sign_in_with_google
+    day = Date.yesterday
+    url = haver_dashboard_path(plant: "ptm", from: day, to: day)
+    get url
+    assert_select "#haver-pareto dl[data-mode=average] dd", text: "—"
+    %w[TM TT].each do |shift|
+      report = PtmReport.create!(date: day, shift: shift, production: 1000, author_email: "test@msindustrial.cl")
+      report.ptm_events.create!(equipment: "Motor", reason: "Inicio de turno", minutes: 60, stop_type: "other") if shift == "TM"
+    end
+    get url
+    assert_select "#haver-pareto dl[data-mode=average] dd", text: "30 min/turno"
+    assert_equal [ 30 ], JSON.parse(css_select("#haver-pareto").first["data-average"])
+  end
+
   test "quick filters cover rolling and calendar periods on both plants" do
     sign_in_with_google
     travel_to Time.utc(2026, 12, 29, 15) do

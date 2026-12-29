@@ -71,7 +71,7 @@ export default class extends Controller {
       data: {
         labels: data.labels,
         datasets: [
-          { type: "bar", label: "Minutos detenidos", data: data.minutes, backgroundColor: "#dc3545", yAxisID: "minutes" },
+          { type: "bar", label: data.unit || "Minutos detenidos", data: data.minutes, backgroundColor: "#dc3545", yAxisID: "minutes" },
           { type: "line", label: "% acumulado", data: data.cumulative, borderColor: "#2563eb", backgroundColor: "#2563eb", yAxisID: "percentage", tension: 0.15 }
         ]
       },
@@ -83,7 +83,7 @@ export default class extends Controller {
             const label = this.getLabelForValue(value)
             return label.length > 24 ? `${label.slice(0, 23)}…` : label
           } }, grid: { display: false } },
-          minutes: { beginAtZero: true, title: { display: true, text: "Minutos" } },
+          minutes: { beginAtZero: true, title: { display: true, text: data.unit || "Minutos" } },
           percentage: { position: "right", min: 0, max: 100, grid: { display: false }, ticks: { callback: value => `${value}%` } }
         }
       }

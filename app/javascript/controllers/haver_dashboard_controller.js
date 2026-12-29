@@ -52,6 +52,9 @@ export default class extends EnvasadoraDashboardController {
 
   selectedPareto() {
     const active = this.paretoButtonTargets.find(button => button.getAttribute("aria-pressed") === "true")
+    if (active?.dataset.mode === "average") {
+      return { ...this.paretoValue, minutes: JSON.parse(active.closest("section").dataset.average), unit: "Minutos por turno" }
+    }
     if (active?.dataset.mode !== "failures") return this.paretoValue
 
     const rows = JSON.parse(active.closest("section").dataset.failures)
@@ -76,6 +79,8 @@ export default class extends EnvasadoraDashboardController {
     if (!chart) return
     const data = this.selectedPareto()
     chart.data.labels = data.labels
+    chart.data.datasets[0].label = data.unit || "Minutos detenidos"
+    chart.options.scales.minutes.title.text = data.unit || "Minutos"
     chart.data.datasets[0].data = data.minutes
     chart.data.datasets[1].data = data.cumulative
     chart.update()

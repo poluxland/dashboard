@@ -18,6 +18,8 @@ class HaverDashboardSystemTest < ApplicationSystemTestCase
     fields = EnvasadoraReport::SILOS.values.flat_map { |silo| silo[:readings] }.index_with(10)
     EnvasadoraReport.create!(fields.merge(date: day, turno: "TM", prodhaver: 2000, horas_haver: 4,
       author_email: "test@msindustrial.cl"))
+    EnvasadoraReport.create!(fields.merge(date: day, turno: "TT", prodhaver: 1000, horas_haver: 2,
+      author_email: "test@msindustrial.cl"))
     source = TptImport.create!(filename: "pareto.xlsx", author_email: "test@msindustrial.cl")
     [ "Inicio de turno", "Cierre de turno", "Aseo", "Power Off", "Motor", "Colación", "Powered Off" ].each_with_index do |reason, i|
       source.tpt_events.create!(reason: reason, impact: i == 5 ? "Parada planificada" : "Parada no planificada",
@@ -40,7 +42,18 @@ class HaverDashboardSystemTest < ApplicationSystemTestCase
       chart = "window.Chart.getChart(document.querySelector('#haver-pareto canvas')).data"
       assert_equal [ "Motor" ], page.evaluate_script("#{chart}.labels")
       assert_equal [ [ 10 ], [ 100 ] ], page.evaluate_script("#{chart}.datasets.map(series => series.data)")
+      click_button "Promedio"
+      assert_selector "dd", text: "35 min/turno"
+      assert_selector "dd", exact_text: "2"
+      assert_selector "#haver-pareto-average tbody tr", count: 7
+      assert_selector "tbody td", exact_text: "5", count: 7
+      assert_equal [ 5 ] * 7, page.evaluate_script("#{chart}.datasets[0].data")
+      assert_equal "Minutos por turno", page.evaluate_script("#{chart}.datasets[0].label")
+      cumulative = page.evaluate_script("#{chart}.datasets[1].data")
       click_button "Total"
+      assert_equal [ 10 ] * 7, page.evaluate_script("#{chart}.datasets[0].data")
+      assert_equal cumulative, page.evaluate_script("#{chart}.datasets[1].data")
+      assert_equal "Minutos detenidos", page.evaluate_script("#{chart}.datasets[0].label")
       assert_equal 7, page.evaluate_script("#{chart}.labels.length")
       assert_selector "tbody tr", count: 7
       assert_selector "dd", text: "70 min"

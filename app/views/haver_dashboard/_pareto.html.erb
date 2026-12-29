@@ -1,6 +1,10 @@
 <% failures = @report.failure_pareto %>
-<% modes = { "total" => all_causes, "failures" => failures } %>
-<section class="row g-3 mb-4" id="haver-pareto" data-failures="<%= failures.first(HaverDashboard::PARETO_LIMIT).map { |row| row.slice(:label, :minutes, :cumulative) }.to_json %>">
+<% shift_count = @ptm ? @report.shifts.size : @report.totals[:reports] %>
+<% averages = HaverPareto.per_shift(all_causes, shift_count) %>
+<% modes = { "total" => all_causes, "failures" => failures, "average" => averages } %>
+<section class="row g-3 mb-4" id="haver-pareto"
+         data-average="<%= averages.first(HaverDashboard::PARETO_LIMIT).pluck(:minutes).to_json %>"
+         data-failures="<%= failures.first(HaverDashboard::PARETO_LIMIT).map { |row| row.slice(:label, :minutes, :cumulative) }.to_json %>">
   <div class="col-lg-9">
     <div class="card card-body h-100">
       <h2 class="h5">Pareto de fallas y detenciones Haver</h2>
@@ -15,16 +19,27 @@
         Solo fallas identificadas. Se excluyen Inicio de turno, Cierre de turno, Aseo y Power Off.
         <% if failures.empty? %><strong>Sin fallas registradas en este período.</strong><% end %>
       </p>
+      <p class="small text-body-secondary" data-haver-dashboard-target="paretoPanel" data-mode="average" hidden>
+        <% if shift_count.positive? %>
+          Minutos registrados por causa ÷ <%= pluralize(shift_count, "turno", "turnos") %> <%= @ptm ? "de PTM" : "con producción Haver" %>.
+          Se incluyen los turnos en que la causa no ocurrió.
+          <% if @report.totals[:missing_vorne].positive? %>
+            Sin datos de Vorne en <%= pluralize(@report.totals[:missing_vorne], "turno", "turnos") %>. El promedio puede quedar subestimado.
+          <% end %>
+        <% else %>
+          Sin turnos para calcular el promedio.
+        <% end %>
+      </p>
       <div style="height: 350px"><canvas data-haver-dashboard-target="pareto" role="img" aria-label="Pareto de detenciones Haver por causa y porcentaje acumulado"></canvas></div>
       <details class="mt-3">
         <summary>Ver detalle de causas</summary>
         <% modes.each do |mode, rows| %>
           <%= tag.div class: "table-responsive", data: { haver_dashboard_target: "paretoPanel", mode: mode }, hidden: mode != "total" do %>
-          <table class="table table-sm" id="haver-pareto-<%= mode == "total" ? "detail" : "failures" %>">
-          <thead><tr><th>Causa</th><th>Minutos</th><th>Eventos de más de 5 min</th><th>%</th><th>% acumulado</th></tr></thead>
+          <table class="table table-sm" id="haver-pareto-<%= mode == "total" ? "detail" : mode %>">
+          <thead><tr><th>Causa</th><th><%= mode == "average" ? "Minutos por turno" : "Minutos" %></th><th>Eventos de más de 5 min<%= " del período" if mode == "average" %></th><th>%</th><th>% acumulado</th></tr></thead>
           <tbody>
             <% rows.first(HaverDashboard::PARETO_LIMIT).each do |cause| %>
-              <tr><td><%= cause[:label] %></td><td><%= dashboard_number(cause[:minutes]) %></td><td><%= cause[:events] %></td><td><%= dashboard_number(cause[:percentage]) %></td><td><%= dashboard_number(cause[:cumulative]) %></td></tr>
+              <tr><td><%= cause[:label] %></td><td><%= dashboard_number(cause[:minutes], precision: mode == "average" ? 2 : 1) %></td><td><%= cause[:events] %></td><td><%= dashboard_number(cause[:percentage]) %></td><td><%= dashboard_number(cause[:cumulative]) %></td></tr>
             <% end %>
             <% if rows.empty? %><tr><td colspan="5">Sin detenciones registradas para estos turnos.</td></tr><% end %>
           </tbody>
@@ -38,8 +53,8 @@
     <div class="card card-body h-100 bg-body-tertiary">
       <h3 class="h6">Resumen del período</h3>
       <div class="btn-group btn-group-sm mb-2" role="group" aria-label="Filtro del Pareto">
-        <% { "total" => "Total", "failures" => "Solo Fallas" }.each do |mode, label| %>
-          <%= tag.button label, type: "button", class: class_names("btn", mode == "total" ? "btn-primary" : "btn-outline-primary"),
+        <% { "total" => "Total", "failures" => "Solo Fallas", "average" => "Promedio" }.each do |mode, label| %>
+          <%= tag.button label, type: "button", class: class_names("btn px-1", mode == "total" ? "btn-primary" : "btn-outline-primary"),
                 aria: { pressed: (mode == "total").to_s },
                 data: { mode: mode, haver_dashboard_target: "paretoButton", action: "haver-dashboard#selectPareto" } %>
         <% end %>
@@ -47,13 +62,23 @@
       <% modes.each do |mode, rows| %>
         <%= tag.dl class: "mb-0", hidden: mode != "total", aria: { live: "polite" },
               data: { haver_dashboard_target: "paretoPanel", mode: mode } do %>
+        <% if mode == "average" %>
+          <dt class="small fw-normal mt-3">Detenciones por turno</dt>
+          <dd class="h4"><%= dashboard_number(shift_count.positive? ? rows.sum { |cause| cause[:minutes] } : nil, precision: 2, suffix: " min/turno") %></dd>
+          <dt class="small fw-normal mt-3">Turnos considerados</dt>
+          <dd class="h4"><%= shift_count %></dd>
+        <% else %>
         <dt class="small fw-normal mt-3"><%= mode == "total" ? "Tiempo total de detenciones" : "Tiempo total de fallas" %></dt>
         <dd class="h4"><%= dashboard_number(rows.sum { |cause| cause[:minutes] }, suffix: " min") %></dd>
         <dt class="small fw-normal mt-3"><%= mode == "total" ? "Detenciones de más de 5 min" : "Fallas de más de 5 min" %></dt>
         <dd class="h4"><%= dashboard_number(rows.sum { |cause| cause[:events] }, precision: 0) %></dd>
+        <% end %>
         <dt class="small fw-normal mt-3">Principal causa por tiempo</dt>
         <dd class="h5"><%= rows.first&.fetch(:label) || "—" %></dd>
-        <% if rows.any? %><dd class="small text-body-secondary"><%= dashboard_number(rows.first[:percentage], suffix: (mode == "total" ? "% del tiempo de detenciones" : "% del tiempo de fallas")) %></dd><% end %>
+        <% if mode == "average" && rows.any? %>
+          <dd class="fw-semibold"><%= dashboard_number(rows.first[:minutes], precision: 2, suffix: " min/turno") %></dd>
+        <% end %>
+        <% if rows.any? %><dd class="small text-body-secondary"><%= dashboard_number(rows.first[:percentage], suffix: (mode == "failures" ? "% del tiempo de fallas" : "% del tiempo de detenciones")) %></dd><% end %>
         <% end %>
       <% end %>
     </div>
