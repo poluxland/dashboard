@@ -39,7 +39,7 @@ class HaverDashboardControllerTest < ActionDispatch::IntegrationTest
           assert_select "nav[aria-label=Período] a[aria-current=page]", HaverPeriod::OPTIONS.fetch(period)
           assert_select "#haver-range input[name=from][value=?]", dates.first
           assert_select "#haver-range input[name=to][value=?]", dates.last
-          assert_select "#haver-summary .card", count: 5
+          assert_select "#haver-summary .card", count: 4
           assert_select "canvas", count: 5
         end
       end
@@ -97,9 +97,9 @@ class HaverDashboardControllerTest < ActionDispatch::IntegrationTest
     original = JSON.parse(charts)["days"].sole
     assert_equal original.values_at("tons", "rate", "available").map(&:to_f), row.values_at("tons", "rate", "availability")
     assert_equal 100, row["tons"]
-    assert_select "#haver-summary > div:last-child .card", text: %r{Utilización.*87,5%.*Tiempo de trabajo ÷ Tiempo de turno\s*\z}m
+    assert_select "#haver-summary", text: /Utilización/, count: 0
     assert_select "#haver-summary", text: /Detenciones registradas/, count: 0
-    assert_select "#haver-summary .h4", text: "87,5%", count: 3
+    assert_select "#haver-summary .h4", text: "87,5%", count: 2
     assert_select "#haver-summary .h4", text: "14,3 ton/h"
     assert_in_delta 87.5, row["reliability"]
     assert_nil row["quality"]
@@ -165,7 +165,7 @@ class HaverDashboardControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[name=cutoff][value=?]", cutoff.iso8601(6)
     assert_select "#haver-pareto-detail tbody tr", count: 10
     assert_select "#haver-pareto dd", text: "66 min"
-    assert_select "#haver-summary > div:last-child .card", text: %r{Utilización.*50%.*Tiempo de trabajo ÷ Tiempo de turno\s*\z}m
+    assert_select "#haver-summary", text: /Utilización/, count: 0
     assert_select "#haver-pareto dd", text: "6"
     data = JSON.parse(Nokogiri::HTML(response.body).at_css("[data-haver-dashboard-pareto-value]")["data-haver-dashboard-pareto-value"])
     causes = HaverDailyReport.new(scheduled_at: cutoff).pareto_causes

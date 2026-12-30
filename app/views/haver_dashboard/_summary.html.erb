@@ -3,12 +3,11 @@
   ["Producción", "box-seam", totals[:tons], " t", dashboard_number(totals[:good_bags], precision: 0, suffix: " sacos")],
   ["Rendimiento por hora", "speedometer2", totals[:rate], " ton/h", dashboard_number(totals[:rate]&.fdiv(0.025), precision: 0, suffix: " sacos/h")],
   ["Disponibilidad", "clock-history", totals[:availability], "%", "Operación ÷ tiempo de turno"],
-  ["Confiabilidad", "shield-check", totals[:reliability], "%", "Operación ÷ (operación + fallas)"],
-  ["Utilización", "stopwatch", totals[:utilization], "%", "Tiempo de trabajo ÷ Tiempo de turno"]
+  ["Confiabilidad", "shield-check", totals[:reliability], "%", "Operación ÷ (operación + fallas)"]
 ] %>
-<section id="haver-summary" aria-label="Indicadores del período" class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-2 g-md-3 mb-3">
-  <% cards.each_with_index do |(label, icon, value, unit, detail), index| %>
-    <div class="<%= index == 4 ? 'col-12 col-md-4 col-xl' : 'col' %>">
+<section id="haver-summary" aria-label="Indicadores del período" class="row row-cols-2 row-cols-lg-4 g-2 g-md-3 mb-3">
+  <% cards.each do |label, icon, value, unit, detail| %>
+    <div class="col">
       <div class="card card-body h-100 p-3">
         <div class="small text-body-secondary d-flex align-items-center gap-2">
           <i class="bi bi-<%= icon %> text-primary" aria-hidden="true"></i><%= label %>
@@ -22,5 +21,5 @@
 <p class="small text-body-secondary mb-3">
   <%= @ptm ? "Envasadora PTM" : "Envasadora LCA y Vorne" %> · <%= pluralize(@report.shifts.size, "turno", "turnos") %>
   · Ideal <%= dashboard_number(@report.ideal, suffix: " ton/h") %>
-  <% if estimated %> · El rendimiento y la utilización incluyen estimaciones.<% end %>
+  <% if estimated %> · El rendimiento incluye estimaciones.<% end %>
 </p>

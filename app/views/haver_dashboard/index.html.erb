@@ -101,11 +101,9 @@
     <ul class="mt-3">
       <% if @ptm %>
         <li>Calidad = (producción − rotos − descartados) ÷ producción × 100. OEE = disponibilidad × rendimiento × calidad, usando proporciones.</li>
-        <li>Utilización = horas efectivas ÷ horas totales de los turnos con tiempos válidos × 100. PTM calcula las horas efectivas descontando las detenciones de cada turno de 8 horas, por lo que coincide con la disponibilidad.</li>
         <li>Producción = sacos informados × 0,025 toneladas. Rendimiento efectivo = toneladas con tiempos válidos ÷ horas en marcha. Rendimiento % = rendimiento efectivo ÷ ideal × 100.</li>
         <li>Disponibilidad = horas en marcha ÷ horas de turno × 100. Cada turno dura 8 horas. Confiabilidad = horas en marcha ÷ (horas en marcha + horas de falla) × 100 en turnos con producción y detenciones clasificadas.</li>
       <% else %>
-      <li>Utilización = horas de giro o de respaldo ÷ horas completas de los turnos con producción × 100. En turnos acotados se mantiene la duración completa del turno en el denominador.</li>
       <li>Producción en toneladas = sacos Haver × 0,025. Rendimiento efectivo = toneladas ÷ horas de los turnos incluidos. Se usa la marcha normal y lenta de Vorne. Si falta el giro, se usan las horas Haver declaradas. Si también faltan horas válidas y no hay registros de Vorne, se usa la duración del turno dividida por 1,15. Los turnos completamente detenidos se excluyen del rendimiento. Rendimiento % = rendimiento efectivo / ideal × 100. Ideal Haver por defecto, 50 ton/h.</li>
       <li>Sacos buenos = producción Haver del reporte de envasadora. Sacos rotos % = rotos / buenos × 100. Total Haver = rotos + descartados. Calidad % = (buenos − Total Haver) / buenos × 100, según las fórmulas del reporte GM. Los no reconocidos se muestran como cantidad independiente. Un campo vacío significa sin informar. La calidad del período se calcula con las cantidades acumuladas.</li>
       <li>Tiempo de operación para disponibilidad y confiabilidad = duración del turno − fallas − detenciones operacionales. Se usa el horario de LCA por fecha y turno, con 6 horas para turnos extra.</li>
